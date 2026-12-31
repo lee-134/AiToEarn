@@ -1,7 +1,8 @@
 import type { ConfigPath, ConfigSectionView } from '../types'
 import { ConfigEditorServiceTarget } from '@/api/config-editor/config-editor.types'
-import { countLeafFields, countModifiedLeafFields } from './configFieldMeta'
+import { countLeafFields, countModifiedLeafFields, getConfigFieldLabel } from './configFieldMeta'
 import { getValueAtPath, isRecord } from './configPath'
+import { normalizeConfigQuery, subtreeMatchesQuery } from './configSearch'
 
 interface SectionDefinition {
   id: string
@@ -182,4 +183,46 @@ export function buildConfigSections(
   }
 
   return sections
+}
+
+/**
+ * 按关键字过滤分组：分组标题/说明命中则保留整组，
+ * 否则只保留命中关键字的字段子树，用于左侧搜索与右侧联动。
+ */
+export function filterConfigSections(
+  sections: ConfigSectionView[],
+  config: Record<string, unknown>,
+  originalConfig: Record<string, unknown> | null,
+  query: string,
+  t: (key: string) => string,
+): ConfigSectionView[] {
+  const normalizedQuery = normalizeConfigQuery(query)
+  if (!normalizedQuery)
+    return sections
+
+  return sections.reduce<ConfigSectionView[]>((result, section) => {
+    const sectionMatched = section.label.toLowerCase().includes(normalizedQuery)
+      || section.description.toLowerCase().includes(normalizedQuery)
+
+    const paths = sectionMatched
+      ? section.paths
+      : section.paths.filter((path) => {
+          const label = getConfigFieldLabel(t, path, String(path[path.length - 1] ?? ''))
+          return subtreeMatchesQuery(normalizedQuery, path, label, getConfigSectionValue(config, path))
+        })
+
+    if (paths.length === 0)
+      return result
+
+    const fieldCount = paths.reduce((count, path) => count + countLeafFields(getConfigSectionValue(config, path)), 0)
+    const modifiedFieldCount = originalConfig
+      ? paths.reduce((count, path) => count + countModifiedLeafFields(
+          getConfigSectionValue(config, path),
+          getConfigSectionValue(originalConfig, path),
+        ), 0)
+      : 0
+
+    result.push({ ...section, paths, fieldCount, modifiedFieldCount })
+    return result
+  }, [])
 }

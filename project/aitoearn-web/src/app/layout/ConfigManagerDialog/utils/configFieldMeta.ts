@@ -1,7 +1,51 @@
-import type { ConfigPath, ConfigValue } from '../types'
+import type { ConfigFieldHints, ConfigPath, ConfigValue } from '../types'
 import { formatConfigKey, isRecord, stableStringify } from './configPath'
 
-const sensitiveKeyPattern = /apiKey|key|secret|password|token|credential|accessKey/i
+const sensitiveKeyPattern = /apiKey|key|secret|password|token|credential|accessKey|privateKey/i
+
+/** 根据字段名后缀推断数字单位，避免每个数字字段单独配置 */
+const unitRules: ReadonlyArray<readonly [RegExp, string]> = [
+  [/Ms$/, 'ms'],
+  [/Seconds?$/, 's'],
+  [/Secs?$/, 's'],
+  [/Minutes?$/, 'min'],
+  [/Hours?$/, 'h'],
+  [/Days?$/, 'd'],
+  [/Mb$/, 'MB'],
+  [/Px$/, 'px'],
+  [/Fps$/, 'fps'],
+]
+
+/** 数值范围提示与校验，键为字段名最后一段 */
+const numberRanges: Record<string, { min?: number, max?: number }> = {
+  port: { min: 1, max: 65535 },
+  concurrency: { min: 0, max: 1000 },
+  lowPriorityConcurrency: { min: 0, max: 1000 },
+  uploadConcurrency: { min: 1, max: 64 },
+  retry: { min: 0, max: 20 },
+  retryCount: { min: 0, max: 20 },
+  maxCount: { min: 0, max: 1000 },
+  queuePriority: { min: 1, max: 9 },
+  lowPriorityMinPriority: { min: 1, max: 9 },
+  maxSizeMb: { min: 1, max: 4096 },
+  retentionDays: { min: 1, max: 3650 },
+  maxInputImages: { min: 0, max: 64 },
+  minFps: { min: 1, max: 120 },
+  maxFps: { min: 1, max: 120 },
+  minWidth: { min: 1, max: 16384 },
+  maxWidth: { min: 1, max: 16384 },
+  taskTimeoutMs: { min: 1000 },
+  timeout: { min: 0 },
+}
+
+/** 枚举字段，当前值命中选项时使用下拉选择 */
+const enumOptions: Record<string, readonly string[]> = {
+  environment: ['development', 'production'],
+  level: ['trace', 'debug', 'info', 'warn', 'error', 'fatal'],
+  status: ['available', 'unavailable'],
+}
+
+const requiredKeys = new Set(['environment', 'port', 'appDomain', 'globalPrefix', 'uri', 'host'])
 
 export function getLastStringSegment(path: ConfigPath, fallback: string) {
   const segment = [...path].reverse().find(item => typeof item === 'string')
@@ -16,6 +60,41 @@ export function translateWithFallback(t: (key: string) => string, key: string, f
 export function getConfigFieldLabel(t: (key: string) => string, path: ConfigPath, fieldKey: string) {
   const key = getLastStringSegment(path, fieldKey)
   return translateWithFallback(t, `fields.${key}`, formatConfigKey(key))
+}
+
+/** 字段说明优先取完整路径，其次取字段名 */
+export function getConfigFieldDescription(t: (key: string) => string, path: ConfigPath, fieldKey: string) {
+  const fullKey = path.filter((segment): segment is string => typeof segment === 'string').join('.')
+  const lastKey = getLastStringSegment(path, fieldKey)
+
+  return translateWithFallback(t, `fieldDescriptions.${fullKey}`, '')
+    || translateWithFallback(t, `fieldDescriptions.${lastKey}`, '')
+}
+
+export function getConfigFieldHints(path: ConfigPath, fieldKey: string, value: ConfigValue): ConfigFieldHints {
+  const key = getLastStringSegment(path, fieldKey)
+  const hints: ConfigFieldHints = {}
+
+  if (typeof value === 'number') {
+    const unitRule = unitRules.find(([pattern]) => pattern.test(key))
+    if (unitRule)
+      hints.unit = unitRule[1]
+
+    const range = numberRanges[key]
+    if (range) {
+      hints.min = range.min
+      hints.max = range.max
+    }
+  }
+
+  const options = enumOptions[key]
+  if (options && typeof value === 'string' && (value === '' || options.includes(value)))
+    hints.options = options
+
+  if (requiredKeys.has(key))
+    hints.required = true
+
+  return hints
 }
 
 export function isSensitiveConfigPath(path: ConfigPath) {
@@ -76,4 +155,21 @@ export function countModifiedLeafFields(value: unknown, originalValue: unknown):
   }
 
   return isConfigValueModified(value, originalValue) ? 1 : 0
+}
+
+/** 原始值预览，用于在字段旁展示“原值/默认值” */
+export function formatConfigValuePreview(value: ConfigValue, maxLength = 48) {
+  if (value == null)
+    return ''
+  if (typeof value === 'boolean')
+    return String(value)
+  if (typeof value === 'number')
+    return String(value)
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    return trimmed.length > maxLength ? `${trimmed.slice(0, maxLength)}…` : trimmed
+  }
+  if (Array.isArray(value) || isRecord(value))
+    return `${countLeafFields(value)}`
+  return String(value)
 }

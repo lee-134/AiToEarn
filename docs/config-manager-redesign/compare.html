@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>配置管理弹窗改版对比 · AiToEarn</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 64px;
+    background: #f6f7fb;
+    color: #1c1c22;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  h2 { font-size: 17px; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e3e4ec; }
+  p.lead { color: #5b5f72; margin: 0 0 8px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #ecebff; color: #4b45c6; }
+  .pill.ok { background: #e6f6ec; color: #1d7a44; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  figure { margin: 0; background: #fff; border: 1px solid #e3e4ec; border-radius: 14px; padding: 12px; box-shadow: 0 1px 2px rgba(20, 20, 40, .04); }
+  figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid #eef0f6; }
+  figcaption { margin-top: 10px; font-size: 13px; color: #5b5f72; }
+  figcaption strong { color: #1c1c22; }
+  ul { margin: 8px 0 0; padding-left: 20px; color: #3d4050; }
+  li { margin: 4px 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f0f1f7; padding: 1px 5px; border-radius: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid #e3e4ec; border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #eef0f6; vertical-align: top; }
+  th { background: #fafbff; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>配置管理弹窗改版对比</h1>
+  <p class="lead">仓库：AiToEarn · 前端项目 <code>project/aitoearn-web</code>，组件目录 <code>src/app/layout/ConfigManagerDialog</code>。截图由 Playwright 驱动真实页面，配置接口使用 mock 数据（Server 服务，含 Relay / 基础配置 / 渠道平台 / 数据库 / Redis / 认证 / 存储 / Agent）。</p>
+  <div class="meta">
+    <span class="pill">Playwright + 本机 Chrome 157</span>
+    <span class="pill">1440×900 / 420×880</span>
+    <span class="pill ok">type-check 通过</span>
+    <span class="pill ok">build 通过</span>
+    <span class="pill ok">eslint 通过</span>
+  </div>
+
+  <h2>1. 桌面端首屏：改前 / 改后</h2>
+  <div class="grid">
+    <figure>
+      <img src="./before/01-desktop-light.png" alt="改前：配置管理弹窗" />
+      <figcaption><strong>改前</strong>：目录只有分组名与字段数，无搜索；字段挤在紧凑树形行里，标签与值之间缺少层级；没有字段说明、单位、范围与必填标记。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/01-desktop-light.png" alt="改后：配置管理弹窗" />
+      <figcaption><strong>改后</strong>：左侧新增搜索与关键字提示；右侧改为分组卡片，字段左对齐成两列，说明、范围、原值与必填星号集中在标签下方；布尔、枚举、数字、密钥、长文本按类型渲染。</figcaption>
+    </figure>
+  </div>
+
+  <h2>2. 未保存变更：改前 / 改后</h2>
+  <div class="grid">
+    <figure>
+      <img src="./before/02-desktop-dirty.png" alt="改前：有未保存修改" />
+      <figcaption><strong>改前</strong>：只有头部一个「有未保存修改」徽标，看不出改了哪些分组、改了几处。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/02-desktop-dirty.png" alt="改后：有未保存修改" />
+      <figcaption><strong>改后</strong>：头部显示「1 处未保存」，左侧分组与右侧分组标题同步显示改动数量，字段标签旁有橙色改动圆点并展示「原值」。</figcaption>
+    </figure>
+  </div>
+
+  <h2>3. 深色模式：改前 / 改后</h2>
+  <div class="grid">
+    <figure>
+      <img src="./before/05-desktop-dark.png" alt="改前：深色模式" />
+      <figcaption><strong>改前</strong>：深色下层级偏弱，卡片与行背景对比不足。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/05-desktop-dark.png" alt="改后：深色模式" />
+      <figcaption><strong>改后</strong>：全部使用语义化 token（<code>bg-card</code> / <code>text-foreground</code> / <code>border-border</code>），卡片、行分隔、控件与强调色的对比度在深色下同样成立。</figcaption>
+    </figure>
+  </div>
+
+  <h2>4. 改后新增能力</h2>
+  <div class="grid">
+    <figure>
+      <img src="./after/03-desktop-search.png" alt="改后：关键字搜索" />
+      <figcaption><strong>关键字搜索</strong>：输入 <code>redis</code> 后左侧只保留命中分组并显示「找到 1 个分组」，右侧只渲染命中字段；分组命中时保留整组，字段命中时精确到字段。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/06-mobile.png" alt="改后：窄屏单列" />
+      <figcaption><strong>窄屏（420px）</strong>：左侧目录自动收起，改为「搜索框 + 分组下拉」，字段行变成标签在上、控件在下的单列布局，底部按钮自动换行。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/07-validate.png" alt="改后：校验状态流转" />
+      <figcaption><strong>校验状态流转</strong>：顶部操作条按「校验 → 保存 → 重启」展示每一步的进行中 / 已完成 / 失败，并给出「配置校验通过」这类完成提示。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/08-validate-error.png" alt="改后：校验错误定位" />
+      <figcaption><strong>校验错误定位到字段</strong>：后端返回 <code>→ at port</code> 时自动滚动到「服务端口」并高亮整行，字段下方显示错误原因，底部提示「2 个字段需要修正，点击定位」。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/04-close-confirm.png" alt="改后：关闭二次确认" />
+      <figcaption><strong>关闭二次确认</strong>：存在未保存修改时，点关闭或按 Esc 都会弹出确认框，可选择「继续编辑」或「放弃修改并关闭」。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/09-save-restart.png" alt="改后：保存并重启进行中" />
+      <figcaption><strong>保存并重启（进行中）</strong>：一次动作内串起校验 → 保存 → 重启，每一步都实时反馈状态，按钮保留转圈且不改文案。</figcaption>
+    </figure>
+    <figure>
+      <img src="./after/10-restart-done.png" alt="改后：服务已恢复" />
+      <figcaption><strong>重启完成</strong>：健康检查轮询恢复后，操作条与底部同时提示「服务已恢复，配置已生效。」，未保存计数归零。</figcaption>
+    </figure>
+  </div>
+
+  <h2>5. 验证结果</h2>
+  <table>
+    <thead>
+      <tr><th style="width:180px">项目</th><th style="width:220px">命令</th><th>结果</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>类型检查</td><td><code>npx tsc --noEmit</code></td><td>通过，无报错</td></tr>
+      <tr><td>代码规范</td><td><code>npx eslint src/app/layout/ConfigManagerDialog --max-warnings=0</code></td><td>通过</td></tr>
+      <tr><td>生产构建</td><td><code>pnpm build</code></td><td>通过，退出码 0（Next.js 14 App Router）</td></tr>
+      <tr><td>弹窗渲染（浅色）</td><td>Playwright + mock 配置</td><td>目录、字段、搜索、状态条、底部动作全部正常</td></tr>
+      <tr><td>未保存拦截</td><td>Playwright 修改字段后按 Esc</td><td>弹出二次确认，未关闭弹窗</td></tr>
+      <tr><td>校验失败定位</td><td>Playwright mock 返回 zod 路径错误</td><td>错误定位到 <code>port</code> 行并高亮，行内出现错误文案</td></tr>
+      <tr><td>窄屏布局</td><td>Playwright 420×880</td><td>单列布局生效，导航退化为搜索 + 分组下拉</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6. 已知限制</h2>
+  <ul>
+    <li>枚举选项、数字单位与范围来自前端字段元信息表（<code>utils/configFieldMeta.ts</code>），后端未提供枚举契约；当前值不在选项内时自动回退为文本输入，不会阻断编辑。</li>
+    <li>本地校验（必填、数字范围）只做提示，最终以后端 schema 校验为准，避免误拦截合法配置。</li>
+    <li>保存/重启的完成提示依赖后端接口与健康检查轮询，截图中的接口均使用 mock。</li>
+    <li>改前截图未覆盖搜索与窄屏（当时功能不存在 / 侧栏在窄屏下隐藏），故这两项只有改后截图。</li>
+  </ul>
+</div>
+</body>
+</html>

@@ -217,6 +217,7 @@
     "restarting": "Restarting",
     "failed": "Check failed",
     "dirty": "Unsaved changes",
+    "dirtyCount": "{{count}} unsaved",
     "format": "{{format}} file",
     "modified": "Modified",
     "notRecommended": "Not recommended"
@@ -234,7 +235,9 @@
     "showSensitiveValue": "Show value",
     "hideSensitiveValue": "Hide value",
     "goToJsonField": "Go to JSON field",
-    "goToVisualField": "Go to visual field"
+    "goToVisualField": "Go to visual field",
+    "expand": "Expand",
+    "collapse": "Collapse"
   },
   "messages": {
     "validateSuccess": "Configuration validated",
@@ -264,7 +267,8 @@
     "emptyArray": "No items yet",
     "emptyObject": "No fields",
     "itemCount": "{{count}} items",
-    "arrayItem": "Item {{index}}"
+    "arrayItem": "Item {{index}}",
+    "arrayIndex": "#{{index}}"
   },
   "tabs": {
     "visual": "Visual",
@@ -278,5 +282,58 @@
   "panel": {
     "fieldSummary": "{{count}} fields",
     "modifiedSummary": "{{count}} modified"
+  },
+  "search": {
+    "placeholder": "Search settings or groups",
+    "clear": "Clear search",
+    "hint": "{{count}} groups in total",
+    "matched": "{{count}} groups found",
+    "empty": "No matching settings",
+    "emptyHint": "Try another keyword, or clear the search to see everything."
+  },
+  "nav": {
+    "ariaLabel": "Configuration groups",
+    "unsavedHint": "{{count}} unsaved changes"
+  },
+  "meta": {
+    "range": "Range {{min}} – {{max}}",
+    "min": "≥ {{min}}",
+    "max": "≤ {{max}}",
+    "original": "Original",
+    "required": "Required"
+  },
+  "validation": {
+    "required": "This field is required",
+    "number": "Enter a valid number",
+    "min": "Must be at least {{min}}",
+    "max": "Must be at most {{max}}",
+    "serverRejected": "Rejected by server validation",
+    "summary": "{{count}} fields need attention, click to locate"
+  },
+  "operation": {
+    "validate": "Validate",
+    "save": "Save",
+    "restart": "Restart",
+    "validating": "Validating configuration…",
+    "saving": "Saving configuration…",
+    "restarting": "Restarting service…",
+    "state": {
+      "idle": "Pending",
+      "running": "In progress",
+      "done": "Done",
+      "error": "Failed"
+    }
+  },
+  "confirmClose": {
+    "title": "Discard unsaved changes?",
+    "content": "There are {{count}} unsaved changes. They will be lost if you close this dialog.",
+    "confirm": "Discard and close",
+    "cancel": "Keep editing"
+  },
+  "confirmReload": {
+    "title": "Reload configuration?",
+    "content": "Unsaved changes will be discarded.",
+    "confirm": "Reload",
+    "cancel": "Cancel"
   }
 }
