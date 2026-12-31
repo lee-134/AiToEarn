@@ -1,10 +1,10 @@
 # AiToEarn 首发 MVP 可执行计划
 
-> 版本：v2（M3 按「小红书（走官方 Relay）+ TikTok（本地 OAuth）」重排）
+> 版本：v3（D2 锁定中国版 Relay；明确"Relay 只服务小红书"；补入 TikTok 开发者应用作为 M3 显式前置）
 >
 > 范围声明：本计划**不含**任务市场、结算、佣金分账、互动任务、打卡推广、浏览器插件本体。仓储内 `channels/engagement`、`channels/relay` 等模块仅作为现存代码被沿用或规避，不新做变现域功能。
 >
-> v2 变更：首发平台从「待定」落为「小红书 + TikTok」；新增 Relay 接入专项（配置、站点与 Key 匹配、回调公网可达、验证路径、降级方案）；M3 由 24 人日调整为 32 人日，关键路径随之变化；计费与支付按建议默认值写入假设并标注待确认。
+> v3 变更：D2 锁定为 `https://aitoearn.cn/api` 并写入决策表；明确 Relay 仅服务小红书（`relay.platforms = ['xhs']`），TikTok 走本地 OAuth 且需团队自备开发者应用；新增 M0 `T0.5`（TikTok 开发者应用申请）并纳入 M3 关键路径；D3 保持外部待确认并标注其阻塞的 5 个计费验收点；人日 111（缓冲后 128）。
 
 ---
 
@@ -35,13 +35,21 @@
 
 ### 1.3 已定口径与待确认假设
 
-**已定（本版按此执行）：**
+**已定（锁定，变更需走正式变更流程）：**
 
 | 项 | 结论 |
 | --- | --- |
 | 首发平台 | 小红书（`AccountType.RedNote` = `xhs`）+ TikTok |
-| 小红书授权方式 | 走官方 Relay 中转（不自建小红书授权，本地适配器本身也不实现真实发布） |
-| TikTok 授权方式 | 本地 OAuth（`platforms/tiktok/tiktok-auth.provider.ts`） |
+| Relay 站点 | **中国版 `https://aitoearn.cn/api`**（D2 已锁定），Key 必须为中国版 Key，不得混用国际版 |
+| Relay 服务边界 | **Relay 只服务小红书**：`relay.platforms` 白名单只放 `xhs`；TikTok 全程不经过 Relay |
+| 小红书授权与发布 | 走官方 Relay 中转（本地 `rednote` 适配器无 auth，`publish()` 只解析 `workLink`，不自研） |
+| TikTok 授权与发布 | 本地 OAuth + 本地发布（`platforms/tiktok/tiktok-*.provider.ts`），**需团队自行申请 TikTok 开发者应用**（`clientId`/`clientSecret`、scope 审核、回调域名登记） |
+
+**外部待确认（不阻塞开工，阻塞指定验收）：**
+
+| 编号 | 待确认项 | 阻塞的验收点 | 未确认时的处置 |
+| --- | --- | --- | --- |
+| D3 | 官方 Relay 的额度口径与超限报错（是否限次/限会员、返回的错误码与 HTTP 状态） | T0.4 定价定稿；T4.1 单价表；**T4.2 中"本地额度不足"与"Relay 侧超限"的错误码区分**；T4.5 额度换算；T5.2 Relay 限流结论 | 先只实现并验收"本地额度不足"分支；Relay 超限分支打 `TODO(D3)` 并标注"待验收"，不阻塞 M4 主体交付 |
 
 **按建议默认值写入的假设（待确认，确认前不得据此开发成品）：**
 
@@ -87,24 +95,25 @@
 | M0 决策与基线 | 钉死平台口径与计费口径 | 平台/Relay 资质与站点确认、计费口径方案、登录与额度原型 | 1 |
 | M1 部署底座 | 自有域名跑起来、可备份、**公网可达** | 自建镜像、nginx+CORS、密钥管理、Mongo 双库备份、公网回调链路 | 2 |
 | M2 登录注册与多用户 | 拆掉 init 长 token | 后端 auth 模块、验证码通道、token 刷新/撤销、越权自测 | 3 |
-| M3 首发双平台（**已重排**） | 小红书走 Relay 打通、TikTok 走本地 OAuth 打通 | 平台级 Relay 开关、Relay 接入配置、两条授权链路、发布与回查、降级开关 | 4 |
+| M3 首发双平台（**已重排**） | 小红书走中国版 Relay 打通、TikTok 走本地 OAuth 打通 | 平台级 Relay 开关（仅 xhs）、Relay 接入配置、TikTok 开发者应用凭证接入、两条授权链路、发布与回查、降级开关 | 4 |
 | M4 计费与配额 | 成本可控 | 额度账本、扣减守卫、AI 侧扣减、后台发放 + 兑换码 | 5 |
 | M5 上线打磨 | 能灰度、能回滚 | 可观测告警、压测结论、MCP 验证、合规页 | 6 |
 
-依赖关系：M1 的**公网可达回调链路**（T1.7）是 M3 小红书链路的硬前置；M3 内的平台级 Relay 开关（T3.2）是 TikTok 不被 Relay 接管的硬前置；M2 是 M4 的前置；M3 收敛后的 flow 入口是 M4 的扣减点。
+依赖关系（M3 有**三个**硬前置，其中两个是外部门）：① T0.2 拿到中国版 Relay Key 且官方确认小红书可用 → 解锁 T3.3 起的 Relay 链路；② **T0.5 TikTok 开发者应用审核通过、`clientId`/`clientSecret` 到手、回调域名已登记 → 解锁 T3.7**（外部门，需最早启动）；③ T1.7 公网可达回调链路 → 解锁 T3.5。另有 T3.2 平台级 Relay 开关，是"TikTok 不被 Relay 接管"的代码前置。M2 是 M4 的前置；M3 收敛后的 flow 入口是 M4 的扣减点。
 
 ---
 
 ## 4. 里程碑任务清单
 
-### M0 决策与基线（10 人日）
+### M0 决策与基线（11 人日）
 
 | # | 任务 | 仓库落点 | 负责人 | 前置 | 验收标准 | 人日 |
 | --- | --- | --- | --- | --- | --- | --- |
-| T0.1 | 架构基线确认：鉴权三入口、Relay 转发路径、发布链路、AI 链路、MCP 出口画成一张图 | `libs/aitoearn-auth/`、`core/channels/`（含 `relay/`）、`apps/aitoearn-ai/src/core/` | 架构师 | — | 产出 1 页架构图 + 落点清单，含 Relay 转发的两个触发点 | 2 |
-| T0.2 | 小红书 Relay 开通与 TikTok 资质确认：站点（cn/ai）、Relay Key 申请、小红书是否在 Relay 侧已支持、TikTok 开发者应用与 scope | `config.yaml` 的 `relay` 段与 `channel.tiktok` 段 | 架构师 + 产品原型师 | — | 书面确认 Relay 站点与 Key 归属、小红书可用性；TikTok 应用审核材料提交 | 3 |
+| T0.1 | 架构基线确认：鉴权三入口、Relay 转发路径、发布链路、AI 链路、MCP 出口画成一张图 | `libs/aitoearn-auth/`、`core/channels/`（含 `relay/`）、`apps/aitoearn-ai/src/core/` | 架构师 | — | 产出 1 页架构图 + 落点清单，含 Relay 转发的两个触发点与"仅 xhs 走 Relay"的边界标注 | 2 |
+| T0.2 | 中国版 Relay 开通与小红书可用性确认：申请 `https://aitoearn.cn/api` 的中国版 Key；书面确认小红书在**中国版**站点可完成授权与发布；确认 Key 有效期/续期方式 | `config.yaml` 的 `relay` 段 | 架构师 | D2 已锁定 | 中国版 Key 到手并入库（env）；有官方书面确认；记录 Key 归属、到期时间与站点（`aitoearn.cn`） | 2 |
+| T0.5 | **TikTok 开发者应用申请（M3 外部门）**：开发者账号与主体材料、创建应用、申请 scope（`user.info.basic`、`user.info.profile`、`video.upload`、`video.publish`、`video.list`）、登记回调域名、跟踪审核 | TikTok 开发者后台；落点 `config.yaml` 的 `channel.tiktok`（`clientId`/`clientSecret`/`redirectUri`/`scopes`） | 产品原型师 + 架构师 | D1 已锁定 | `clientId`/`clientSecret` 到手并入库（env）；应用状态为可授权；后台登记的回调域名与 `channel.tiktok.redirectUri` **逐字符一致**并留档截图 | 2 |
 | T0.3 | 登录 / 注册 / 找回密码 / 额度用尽 原型 | `src/app/[lng]/auth/login/`、`src/app/layout/LoginDialog/` | 产品原型师 | T0.2 | 可点击原型 + 中英文案，含错误态、频控提示、"小红书授权维护中"占位态 | 4 |
-| T0.4 | 计费口径一页方案（按 1.3 假设细化）：点数换算、发布与生成各自单价、免费额度、超额拒绝的错误码 | 待新建 `docs/billing.md` | 架构师 | — | 输出扣减点、幂等键、错误码定义；确认或推翻 1.3 假设 | 1 |
+| T0.4 | 计费口径一页方案（按 1.3 假设细化）：点数换算、发布与生成各自单价、免费额度、超额拒绝的错误码 | 待新建 `docs/billing.md` | 架构师 | — | 输出扣减点、幂等键、错误码定义；确认或推翻 1.3 假设；**单价部分标注"待 D3 确认后定稿"** | 1 |
 
 ### M1 部署底座（15 人日）
 
@@ -131,34 +140,65 @@
 | T2.7 | 多用户隔离自查：账号、素材、发布记录的 `userId` 过滤补漏 + 越权用例 | `core/channels/accounts/`、`core/content/material*.ts`、`core/publish-record/`、`channels/publish/records/` | 全栈工程师 | T2.1 | 3 条越权用例（账号/素材/发布记录）全部被拒；补单测 | 2 |
 | T2.8 | 退出与账号安全：登出、解绑第三方渠道（含 Relay 账号解绑）、删除账号（软删） | `core/user/user.controller.ts`、`channels/accounts/accounts.controller.ts`、`src/store/user/index.ts` | 全栈工程师 | T2.3 | 登出清 token；解绑后账号不可用；软删用户所有接口返回未授权 | 2 |
 
-### M3 首发双平台：小红书（Relay）+ TikTok（本地 OAuth）（32 人日，已重排）
+### M3 首发双平台：小红书（中国版 Relay）+ TikTok（本地 OAuth）（32 人日，已重排）
 
-> 重排原因：小红书在本地适配器里没有 auth、也不能真实发布，必须走官方 Relay；而 Relay 在当前代码里是**全局开关**，一旦开启会把 TikTok 授权也一起转发。因此 M3 增加了一个"平台级开关"的代码改造任务，工期从 24 人日增至 32 人日。
+> **服务边界（锁定）**：Relay **只服务小红书**。`relay.platforms` 白名单只放 `xhs`，TikTok 的授权、发布、回查全部走本地实现，不产生任何 Relay 请求。
+>
+> **重排原因**：小红书在本地适配器里没有 auth、也不能真实发布，必须走官方 Relay；而 Relay 在当前代码里是**全局开关**，一旦开启会把 TikTok 授权也一起转发。因此 M3 增加了一个"平台级开关"的代码改造任务，工期从 24 人日增至 32 人日。
+>
+> **三个硬前置**：① T0.2（中国版 Relay Key + 小红书可用性确认）；② **T0.5（TikTok 开发者应用审核通过，`clientId`/`clientSecret`/回调域名就绪）**；③ T1.7（公网可达回调链路）。
 
 | # | 任务 | 仓库落点 | 负责人 | 前置 | 验收标准 | 人日 |
 | --- | --- | --- | --- | --- | --- | --- |
-| T3.1 | 平台收敛：仅 `rednote`、`tiktok` 为 `available`，其余改 `hidden`；确认小红书 `appKey/appSecret/accessTokenUrl` 非空（schema 要求） | 两处 `config.yaml` 的 `channel.<platform>.status`、`channels/platforms/platforms.controller.ts`、`src/app/[lng]/accounts/` | 全栈工程师 | T0.2 | 前端只出现小红书与 TikTok；直接调 `publish/flows` 传其他平台返回明确错误码；服务启动配置校验通过 | 1 |
-| T3.2 | **平台级 Relay 开关（核心改造）**：`relay` 段新增可选 `platforms` 白名单，`auth.service.ts:432/:877` 改为"仅当当前平台命中白名单才抛 `RelayAuthException`"，其余平台走本地 provider | `apps/aitoearn-server/src/config.ts#relayConfigSchema`、`channels/relay/relay-client.service.ts`（新增 `enabledFor(platform)`）、`channels/auth/auth.service.ts:427-435`、`:872-895`、`channels/relay/relay-exception.filter.ts` | 架构师 + 全栈工程师 | T0.1 | 小红书授权被转发到 Relay；TikTok 授权走本地 provider 且 `getAuthSessionResult` 正常轮询；`platforms` 未配置时行为与现在一致（全量转发）保持兼容 | 4 |
-| T3.3 | Relay 接入配置：`relay.serverUrl` / `relay.apiKey` / `relay.callbackUrl` 三项 + `platforms` 白名单落到自有域名；Key 与站点匹配（cn Key ↔ `https://aitoearn.cn/api`，ai Key ↔ `https://aitoearn.ai/api`）；错配即 401 | `apps/aitoearn-server/config/config.yaml`、`docker-compose.yml`（env 注入）、`src/config.ts#relayConfigSchema` | 架构师 + 全栈工程师 | T1.7、T3.2 | 配置项全部走环境变量；`relay.callbackUrl` 为 `https://<自有域名>/api/v2/channels/relay/callback`；四种错配组合有明确报错与日志 | 3 |
-| T3.4 | 站点与 Key 匹配冒烟（负向用例集） | 待新建 `scripts/relay-smoke.mjs`（或 e2e 用例） | 全栈工程师 | T3.3 | 4 条用例：cn Key+cn URL 通、ai Key+ai URL 通、cn Key+ai URL 401、错误 Key 401；结果写入验收记录 | 1 |
-| T3.5 | 小红书授权链路验证：授权入口 → Relay 转发 → OAuth → 公网回调（ticket）→ 本地 `relayAccountRef` 落库 → 账号出现在列表与分组 | `channels/auth/auth.controller.ts`、`channels/relay/relay-exception.filter.ts:76-111`、`channels/relay/relay-callback.controller.ts`、`channels/accounts/account.service.ts#createRelayAccount`、`common/redis/server-redis.service.ts:37-46` | 全栈工程师 | T3.3 | 真实小红书账号授权成功；`account.relayAccountRef` 非空；ticket 一次性（重放返回 CSRF 错误）；超 30 分钟失效 | 3 |
+| T3.1 | 平台收敛：仅 `rednote`、`tiktok` 为 `available`，其余改 `hidden`；确认小红书 `appKey/appSecret/accessTokenUrl` 非空（schema 要求）；确认 TikTok 凭证位已被 T0.5 填好 | 两处 `config.yaml` 的 `channel.<platform>.status`、`channels/platforms/platforms.controller.ts`、`src/app/[lng]/accounts/` | 全栈工程师 | T0.2、T0.5 | 前端只出现小红书与 TikTok；直接调 `publish/flows` 传其他平台返回明确错误码；服务启动配置校验通过（两平台的必填凭证均非空） | 1 |
+| T3.2 | **平台级 Relay 开关（核心改造）**：`relay` 段新增可选 `platforms` 白名单，`auth.service.ts:432/:877` 改为"仅当当前平台命中白名单才抛 `RelayAuthException`"，其余平台走本地 provider | `apps/aitoearn-server/src/config.ts#relayConfigSchema`、`channels/relay/relay-client.service.ts`（新增 `enabledFor(platform)`）、`channels/auth/auth.service.ts:427-435`、`:872-895`、`channels/relay/relay-exception.filter.ts` | 架构师 + 全栈工程师 | T0.1 | `platforms: ['xhs']` 时小红书转发、TikTok 走本地 provider 且 `getAuthSessionResult` 正常轮询；`platforms` 未配置时行为与改造前一致（全量转发）保持兼容 | 4 |
+| T3.3 | Relay 接入配置（**中国版锁定**）：`relay.serverUrl = https://aitoearn.cn/api`、中国版 `relay.apiKey`（env）、`relay.callbackUrl = https://<自有域名>/api/v2/channels/relay/callback`、`relay.platforms = ['xhs']` | `apps/aitoearn-server/config/config.yaml`、`docker-compose.yml`（env 注入）、`src/config.ts#relayConfigSchema` | 架构师 + 全栈工程师 | T1.7、T3.2、T0.2 | 四项全部走环境变量；**站点固定 cn，配置中不得出现 `aitoearn.ai`**；错配/错站点有明确报错与日志 | 3 |
+| T3.4 | 站点与 Key 匹配冒烟（负向用例集） | 待新建 `scripts/relay-smoke.mjs`（或 e2e 用例） | 全栈工程师 | T3.3 | 4 条用例：cn Key+cn URL 通、**ai Key+cn URL 401**、**cn Key+ai URL 401**、错误 Key 401；结果写入验收记录 | 1 |
+| T3.5 | 小红书授权链路验证：授权入口 → Relay 转发 → OAuth → 公网回调（ticket）→ 本地 `relayAccountRef` 落库 → 账号出现在列表与分组 | `channels/auth/auth.controller.ts`、`channels/relay/relay-exception.filter.ts:76-111`、`channels/relay/relay-callback.controller.ts`、`channels/accounts/account.service.ts#createRelayAccount`、`common/redis/server-redis.service.ts:37-46` | 全栈工程师 | T3.3、**T1.7（P3）** | 真实小红书账号授权成功；`account.relayAccountRef` 非空；ticket 一次性（重放返回 CSRF 错误）；超 30 分钟失效；回调来自公网域名而非 localhost | 3 |
 | T3.6 | 小红书发布与回查：flow 提交 → `RelayAccountException` 转发 → 媒体 `replaceLocalUrls` 重新上传 → Relay 侧记录 → 本地回查 fallback | `channels/publish/flows/publish-flow.service.ts:100-120`、`channels/relay/relay-exception.filter.ts:145-172`、`channels/publish/records/publish-record-read.service.ts:270-335` | 全栈工程师 | T3.5 | 真实发布 1 条成功；本地能查到该记录并映射回本地 `accountId`；本地素材被替换为 Relay 可访问 URL（非 127.0.0.1/内网地址） | 4 |
-| T3.7 | TikTok 本地 OAuth 端到端：授权 → 账号落库 → 发布 → 作品回查 | `channels/platforms/tiktok/tiktok-auth.provider.ts`、`tiktok-publish.provider.ts`、`tiktok-work.provider.ts`、`channels/accounts/credential.service.ts`、`channels/auth/auth.service.ts` | 全栈工程师 | T3.2、T0.2 | 真实 TikTok 账号授权并发布 1 条成功；token 过期能自动刷新；记录带平台作品 ID | 5 |
+| T3.7 | TikTok 本地 OAuth 端到端：`clientId`/`clientSecret`/`redirectUri` 接入 → 授权 → 账号落库 → 发布 → 作品回查（**全程不经过 Relay**） | `apps/aitoearn-server/config/config.yaml#channel.tiktok`、`docker-compose.yml`（凭证 env）、`channels/platforms/tiktok/tiktok-auth.provider.ts`、`tiktok-publish.provider.ts`、`tiktok-work.provider.ts`、`channels/accounts/credential.service.ts`、`channels/auth/auth.service.ts` | 全栈工程师 | **T0.5（应用审核通过 + 凭证到手）**、T3.2 | 真实 TikTok 账号授权并发布 1 条成功；回调域名与 TikTok 后台登记逐字符一致；token 过期能自动刷新；记录带平台作品 ID；服务日志中该链路**无任何 Relay 请求** | 5 |
 | T3.8 | 混发限制与产品约束：`15087` 场景的产品策略（前端按 relay/本地分组提交，或后端自动拆两个 flow），并把限制写进接口文档 | `channels/publish/flows/publish-flow.service.ts:110-118`、`src/api/platforms/publish.api.ts`、`src/app/[lng]/draft-box/` | 全栈工程师 | T3.6、T3.7 | 用户同时勾选小红书与 TikTok 时不再报 15087，而是按策略拆单或提示；两条记录都可查 | 2 |
 | T3.9 | 状态机与定时发布验证：入队窗口、失败回滚、超时回收（两条链路各跑一遍） | `publish/scheduler/publish.scheduler.ts`、`tasks/publish-state.service.ts`、`tasks/publish-queue.service.ts`、`consumers/publish.consumer.ts` | 全栈工程师 | T3.6、T3.7 | 三用例可复现：①提前 1 分钟入队 ②入队失败回滚 `WaitingForPublish` ③`Publishing` 超 30 分钟被回收；小红书与 TikTok 各验一次 | 3 |
 | T3.10 | 错误映射：`RelayServerUnavailable(19001)`、`15087`、Relay 业务错误码透传、TikTok 平台错误分类 | `channels/relay/relay-client.service.ts`（补充错误码透传）、`channels/platforms/platforms.exception.ts`、`libs/common/src/i18n/messages.ts`、`src/app/[lng]/tasks-history/` | 全栈工程师 | T3.6 | 用户能看到"Relay 服务暂不可用"与"平台限流/权限不足"的区分；原始错误码进日志可查 | 2 |
 | T3.11 | 降级与运维开关：Relay 故障时隐藏/禁用小红书入口、在途任务只失败不重试打爆、TikTok 不受影响；关闭开关后 xhs 自动 `hidden` | `config.yaml`、`channels/platforms/platforms.controller.ts`、`src/app/[lng]/accounts/accountCore.tsx` | 全栈工程师 | T3.10 | 模拟 Relay 下线（改错 `serverUrl`）：TikTok 授权与发布正常，小红书入口显示维护提示，无 5xx 雪崩；恢复后自动可用 | 2 |
 | T3.12 | 发布前端联调：多平台勾选、按平台覆盖内容、发布记录详情（含小红书"跳转原帖"） | `src/api/platforms/publish.api.ts`、`src/app/[lng]/draft-box/`、`src/app/[lng]/tasks-history/` | 全栈工程师 | T3.6、T3.7 | 一次提交两平台（或按策略拆单）均成功；记录详情可见每平台状态与失败原因 | 2 |
 
-#### 4.3.1 Relay 接入要点（T3.3 的执行细则）
+#### 4.3.1 Relay 服务边界与 M3 显式前置（D2 锁定）
 
-**1) 三个配置项**
+**边界（一句话）**：Relay 只承担小红书，TikTok 全部在本地完成；两者在配置、凭证、故障域上完全隔离。
+
+| 维度 | 小红书 | TikTok |
+| --- | --- | --- |
+| 授权 | 经中国版 Relay 转发（`https://aitoearn.cn/api`） | 本地 OAuth（`tiktok-auth.provider.ts`） |
+| 发布 | 经 Relay 转发（账号带 `relayAccountRef`） | 本地 provider 直连 TikTok API |
+| 回查 | 本地无记录时 fallback 到 Relay | 本地 `work` provider |
+| 凭证来源 | 官方 Relay Key（我们申请，全站共用一把） | **团队自行申请的 TikTok 开发者应用**：`clientId`/`clientSecret` |
+| 故障影响 | 小红书不可用（走 T3.11 降级） | 不受 Relay 影响 |
+| 是否进 `relay.platforms` | 是（`xhs`） | **否** |
+
+**为什么不能让 Relay 代做 TikTok 授权**：① D2 已锁定中国版站点，TikTok 属国际平台，跨站点既不匹配也没经过官方确认；② 当前 Relay 是全局开关，转发时用同一把 Key 覆盖 `x-api-key` 并删除用户 `Authorization`（`relay-exception.filter.ts:174-186`），一旦接管 TikTok，TikTok 的授权与发布就完全依赖官方服务可用性。
+
+**M3 的三个显式前置条件（缺一不可开工对应任务）：**
+
+| 前置 | 内容 | 产出/凭证 | 阻塞 | 负责人 |
+| --- | --- | --- | --- | --- |
+| P1（T0.2） | 中国版 Relay Key 申请 + 小红书在 cn 站点可用性的书面确认 | `RELAY_API_KEY`（cn）、官方确认记录 | T3.3 起的全部 Relay 链路 | 架构师 |
+| P2（T0.5） | **TikTok 开发者应用**：开发者账号与主体材料、创建应用、scope 审核（`user.info.basic`/`user.info.profile`/`video.upload`/`video.publish`/`video.list`）、**回调域名登记** | `TIKTOK_CLIENT_ID`、`TIKTOK_CLIENT_SECRET`、审核通过的应用、登记的回调域名 | T3.7（以及 T3.1 的凭证校验） | 产品原型师 + 架构师 |
+| P3（T1.7） | 自有域名 HTTPS + 回调路径公网可达 | 可外网访问的 `https://<域名>/api/v2/channels/relay/callback` | T3.5 | 全栈工程师 |
+
+> P2 是**纯外部审批**，审核周期不受我们控制，必须与 P1 同时启动，且早于任何 TikTok 联调；若审核被拒，只能改 scope 重提，T3.7 顺延，不影响小红书主线。
+
+#### 4.3.2 Relay 接入要点（T3.3 的执行细则）
+
+**1) 四个配置项（站点已锁定中国版）**
 
 ```yaml
 relay:
-  serverUrl: https://aitoearn.cn/api      # 中国版；国际版为 https://aitoearn.ai/api
-  apiKey: ''                              # 必须与 serverUrl 同站点，否则 401
+  serverUrl: https://aitoearn.cn/api      # 已锁定中国版；本期不配置 aitoearn.ai
+  apiKey: ''                              # 中国版 Key；与站点不匹配即 401
   callbackUrl: https://<自有域名>/api/v2/channels/relay/callback
+  platforms:                              # 平台级白名单（T3.2 新增），只放小红书
+    - xhs
 ```
 
 - `serverUrl` 会与 `request.originalUrl` 直接字符串拼接（`relay-exception.filter.ts:64`、`:96`），因此**不能带尾斜杠**，且必须包含 `/api` 前缀。
@@ -174,7 +214,7 @@ relay:
 | 中国版 Key + `aitoearn.ai`（或反之） | **401** |
 | `serverUrl` 带尾斜杠 / 缺 `/api` | 拼接出错误 URL，表现为 404 或 19001 |
 
-小红书属于国内平台，按此规则应使用**中国版** Relay；若最终选国际版，需先向官方确认小红书能否在国际版 Relay 侧完成发布（走 T0.2 确认，见决策 D2）。
+小红书属于国内平台，D2 已锁定使用**中国版** Relay（`aitoearn.cn` + 中国版 Key）。**本期不考虑国际版站点**：若后续要扩国际平台，需另做站点级改造（当前 `relay` 只有一组 `serverUrl`/`apiKey`，一个实例只能连一个站点），届时再评估。
 
 **3) 公网可达性（最容易漏，且是 T1.7 的验收对象）**
 
@@ -186,48 +226,62 @@ relay:
 
 `getAuthSessionResult`（`auth.service.ts:427`）在启用 Relay 时也抛异常被转发，所以前端的授权结果轮询依赖 Relay 侧 session——这意味着 Relay 的可用性直接决定小红书授权体验，不能当作"只在提交时依赖"。
 
-#### 4.3.2 验证路径（按顺序执行，每步留证据）
+#### 4.3.3 验证路径（按顺序执行，每步留证据）
 
-1. **配置生效**：启动日志确认 `relay` 段已加载、`platforms` 白名单含 `xhs`。
-2. **负向匹配**：4 条 Key/站点组合冒烟（T3.4），错配必须 401，而不是 19001 或超时。
+1. **配置生效**：启动日志确认 `relay.serverUrl` 为 `https://aitoearn.cn/api`、`platforms` 白名单只含 `xhs`。
+2. **负向匹配**：4 条组合冒烟（T3.4）——cn Key+cn URL 通，其余三种（ai Key+cn、cn Key+ai、错误 Key）必须 401，而不是 19001 或超时。
 3. **授权转发**：访问 `GET /api/v2/channels/accounts/auth/xhs?...` → 期望被代理到 Relay 并返回授权跳转，而不是本地 `PlatformNotSupported`。
 4. **回调闭环**：完成小红书授权 → 浏览器被回跳到 `/api/v2/channels/relay/callback?ticket=...` → 本地账号出现且 `relayAccountRef` 非空；同一 ticket 重放应失败。
 5. **媒体公网化**：提交带本地素材的 flow → 在 Relay 请求日志中确认素材 URL 已是 Relay 存储地址（不是内网/`localhost`）。
 6. **发布与回查**：flow 提交成功 → `publish/records` 能查到该 flow 的记录 → 记录里 `accountId` 是本地 ID。
 7. **定时发布**：`publishAt` 设为 2 分钟后 → 观察 Relay 侧状态变化与本地回查一致。
-8. **TikTok 不被接管**：同一实例上授权 TikTok → 必须走本地 provider，且 `getAuthSessionResult` 轮询返回正常 session，不出现 Relay 转发。
+8. **TikTok 独立链路（前置 P2）**：同一实例上授权 TikTok → 走本地 provider，`getAuthSessionResult` 轮询返回本地 session；发布与回查成功；服务日志中该链路**零 Relay 请求**。
 9. **故障注入**：把 `relay.serverUrl` 改错 → 小红书入口走降级提示（T3.11），TikTok 全链路仍可用；恢复配置后小红书自动恢复。
 
-#### 4.3.3 依赖官方 Relay 的风险与降级方案
+#### 4.3.4 依赖官方 Relay 的风险与降级方案
 
 | 风险 | 表现 | 降级方案 |
 | --- | --- | --- |
-| Relay 侧不支持小红书（或只支持特定版本/套餐） | 授权直接失败或发布返回业务错误 | M0 阶段（T0.2）书面确认；若确认不支持，启动决策 D2 备选（换国内平台），不要进入 T3.5 |
+| Relay 侧不支持小红书（或只对特定套餐开放） | 授权直接失败或发布返回业务错误 | T0.2 在 M3 开工前书面确认；若确认不支持，**升级为决策项**（站点已锁 cn，不得私自换国际版），暂停 T3.3 之后的 Relay 任务 |
 | Relay 契约漂移（官方改 `/v2/...` 路径或字段） | 转发 404 或字段校验失败，用户侧表现为 19001/参数错误 | 版本对齐写入部署检查单；T5.1 增加"每日 1 次 Relay 契约冒烟"（生成授权 URL + 查记录），失败即告警 |
 | Relay 不可用 / 网络抖动 | 统一 `19001`，小红书全链路不可用 | T3.11 开关：小红书入口显示维护态，隐藏"授权"与"发布"按钮；在途任务标记失败可重试，不做无界重试；TikTok 完全不受影响 |
-| 共享一把 Relay Key，额度/会员在 Relay 侧另有上限 | 用户被 Relay 侧限流或超额，但我们本地额度仍显示充足 | 把 Relay 业务错误码映射为"服务繁忙，请稍后重试"并上报；本地配额只做我们自己的成本控制，不假设能覆盖 Relay 侧限制（见决策 D3） |
+| 共享一把 Relay Key，额度/会员在 Relay 侧另有上限（D3 未知） | 用户被 Relay 侧限流或超额，但我们本地额度仍显示充足 | 把 Relay 业务错误码映射为"服务繁忙，请稍后重试"并上报；本地配额只做我们自己的成本控制；D3 回复后回填 T4.2 的错误码映射 |
 | 我们的媒体存储对 Relay 不可达 | 转发时 `replaceLocalUrls` 上传失败或 Relay 拉不到素材，发布失败 | `cdnEndpoint` 必须公网 HTTPS；T3.6 验收明确检查替换后的 URL；NAT/内网部署时提前暴露对象存储 |
 | 回调被网络策略拦截 | 授权完成后账号不落库，前端轮询超时 | T1.7 从外网实机验证；上线前把回调域名加入监控探活 |
-| 单一 Relay 站点无法同时服务国内与国际平台 | 小红书与 TikTok 授权互相挤占（全局开关时尤其明显） | T3.2 的平台级白名单：TikTok 不经过 Relay；未来若需多站点，再按平台配置不同 Relay 实例 |
+| 单实例只能连一个 Relay 站点（cn 已锁定） | 若后续要上国际平台，无法复用同一实例 | 本期不做站点级改造；扩国际平台时按平台拆分 Relay 配置（独立实例或新增 `platforms → 站点` 映射），作为下一期设计项 |
 
-#### 4.3.4 M3 工期与关键路径变化
+#### 4.3.5 M3 工期与关键路径变化
 
-| 项 | v1（平台待定） | v2（小红书 Relay + TikTok） | 变化 |
+| 项 | v1（平台待定） | v2（小红书 cn Relay + TikTok 本地） | 变化 |
 | --- | --- | --- | --- |
-| M3 人日 | 24 | 32 | +8（新增平台级开关改造 4、Relay 配置与冒烟 4、混发约束 2，抵消了小红书开放平台资质与自研授权的工作量） |
-| 新增代码改造 | 无 | T3.2 平台级 Relay 白名单 | 原方案假设"改配置即可"，实际必须动 3 个文件 |
-| 外部依赖 | 平台开放平台审核 | 官方 Relay 开通与契约稳定 + TikTok 开发者审核 | 依赖从"我们自己可控的申请"变成"别人的服务" |
-| 关键路径 | T0.2 → T3.2(资质) → T3.3/T3.4 | **T0.2(Relay 确认) → T3.2(平台级开关) → T3.3(配置) → T3.5(授权) → T3.6(发布回查)**；T3.7(TikTok) 为并行支线 | 路径更长且串行度更高；TikTok 支线可独立推进，是压缩工期的主要抓手 |
-| 收益 | — | 小红书不需要自研授权与发布（本地适配器本来也做不到），省掉小红书开放平台对接 | M3 的"平台接入"风险从技术侧转移到官方服务侧 |
+| M3 人日 | 24 | 32 | +8（平台级开关 4、Relay 配置与冒烟 4、混发约束 2；抵消掉小红书开放平台资质与自研授权的工作量） |
+| M0 人日 | 10 | 11 | +1：拆出 T0.5 TikTok 开发者应用申请与审核跟踪 |
+| 新增代码改造 | 无 | T3.2 平台级 Relay 白名单（仅 `xhs`） | 原方案假设"改配置即可"，实际必须动 3 个文件 |
+| 外部依赖 | 平台开放平台审核 | ① 中国版 Relay Key 与小红书可用性确认（P1）② **TikTok 开发者应用审核（P2）**③ Relay 契约稳定 | 依赖从"我们自己可控的申请"变成"别人的服务 + 另一条独立审批" |
+| 关键路径 | T0.2 → T3.2(资质) → T3.3/T3.4 | **P1/T0.2 → T3.2 → T3.3 → T3.5 → T3.6**；TikTok 支线 **P2/T0.5 → T3.7** 与主线并行 | 双外部门并行，路径更宽但更不可控；TikTok 支线不再受 Relay 影响，是压缩工期的抓手 |
+| 风险归属 | 技术侧 | 小红书侧转移到官方服务；TikTok 侧仍在我们自己的开发者资质 | 两个平台的失败域彼此独立，任一平台延期不阻塞另一个 |
 
-排期建议：M3 一开始就让一名全栈并行做 T3.7（TikTok，纯本地，无 Relay 依赖），架构师与另一名全栈推进 T3.2 → T3.3 → T3.5，T3.6 完成后再做 T3.8/T3.9/T3.12。
+关键路径说明（v2）：
+
+1. **P1（T0.2）是小红书主线的唯一入口**：Key 未到、或官方未书面确认 cn 站点支持小红书，T3.3 之后全部停摆；因此 T0.2 必须在 M0 第一周就发起。
+2. **P2（T0.5）是 TikTok 支线的唯一入口**：`clientId`/`clientSecret` 与回调域名审核通过后才能进入 T3.7；审核周期不受我们控制，**应与 P1 同时启动**，且回调域名必须等到 D8（域名）确定后才能提交，这两项要提前对齐。
+3. **T3.2 是代码侧的关键节点**：未完成平台级白名单前，任何 `relay` 配置都会连带接管 TikTok 授权，所以 M3 顺序固定为 T3.2 → T3.3，不可并行。
+4. **T3.8/T3.9/T3.12 是汇合点**：必须等 T3.6 与 T3.7 都完成，混发策略、状态机、前端联调才能一次验完。
+
+排期建议：M3 一开始就让一名全栈并行做 T3.7（TikTok，纯本地，只受 P2 约束），架构师与另一名全栈推进 T3.2 → T3.3 → T3.5，T3.6 完成后再做 T3.8/T3.9/T3.12。若 P2 审核滞后，T3.7 顺延但**不要**用 Relay 兜底 TikTok（会破坏边界并让两平台同域故障）。
 
 ### M4 计费与配额最小可用（17 人日，按 1.3 假设）
 
+> **D3 阻塞标记**：以下验收项依赖"官方 Relay 额度口径与超限报错"，D3 未回复前只能交付前半段，回填后补验——
+> - T4.1：单价表定稿（可先做模型，价格档位标 `TODO(D3)`）
+> - **T4.2：「本地额度不足」与「Relay 侧超限」的错误码区分**（先只验本地分支）
+> - T4.5：兑换码点数换算
+> - T5.2：Relay 限流/转发耗时结论
+
 | # | 任务 | 仓库落点 | 负责人 | 前置 | 验收标准 | 人日 |
 | --- | --- | --- | --- | --- | --- | --- |
-| T4.1 | 数据模型与仓储：额度账户、用量账本、套餐；账本唯一索引保证幂等 | 待新建 `libs/mongodb/src/schemas/quota.schema.ts`、`libs/mongodb/src/repositories/quota.repository.ts`，在 `libs/mongodb/src/index.ts` 导出 | 全栈工程师 | 1.3 假设确认 | 100 并发扣减不超扣；同 `refType+refId` 重复写入只记一次 | 3 |
-| T4.2 | 配额服务与守卫：`@Quota('publish')` + 守卫，在发布入口按 `items.length` 预占；**必须在 Relay 转发前完成预占**（守卫在 controller 层，早于 service 抛 `RelayAccountException`） | 待新建 `apps/aitoearn-server/src/core/quota/`，挂到 `channels/publish/flows/publish-flow.controller.ts`，在 `app.module.ts` 注册 | 全栈工程师 | T4.1、T3.6 | 额度不足返回统一错误码；失败发布自动返还；JWT 与 `x-api-key` 两条路径都受控；小红书（转发）与 TikTok（本地）都扣减正确 | 4 |
+| T4.1 | 数据模型与仓储：额度账户、用量账本、套餐；账本唯一索引保证幂等 | 待新建 `libs/mongodb/src/schemas/quota.schema.ts`、`libs/mongodb/src/repositories/quota.repository.ts`，在 `libs/mongodb/src/index.ts` 导出 | 全栈工程师 | 1.3 假设确认 | 100 并发扣减不超扣；同 `refType+refId` 重复写入只记一次；**单价档位标 `TODO(D3)`，不阻塞模型与索引验收** | 3 |
+| T4.2 | 配额服务与守卫：`@Quota('publish')` + 守卫，在发布入口按 `items.length` 预占；**必须在 Relay 转发前完成预占**（守卫在 controller 层，早于 service 抛 `RelayAccountException`） | 待新建 `apps/aitoearn-server/src/core/quota/`，挂到 `channels/publish/flows/publish-flow.controller.ts`，在 `app.module.ts` 注册 | 全栈工程师 | T4.1、T3.6、假设 D5 | 本地额度不足返回统一错误码；失败发布自动返还；JWT 与 `x-api-key` 两条路径都受控；小红书（转发）与 TikTok（本地）都扣减正确；**Relay 侧超限的错误码映射待 D3，先标 `TODO(D3)` 并留分支** | 4 |
 | T4.3 | AI 侧扣减与回滚：草稿生成与 Agent 会话按次扣减，经 `serverClient` + `internalToken` 回调 | `apps/aitoearn-ai/src/core/draft-generation/draft-generation.controller.ts`、`agent/agent.controller.ts`、`apps/aitoearn-ai/config/config.yaml#serverClient` | 全栈工程师 | T4.2 | 一次生成扣 1 次；生成失败（含队列失败）不扣；AI 无法回连时有待补扣记录 | 3 |
 | T4.4 | 前端额度接入：接上真实接口，额度用尽禁用生成/发布 | `src/store/user/index.ts#fetchCreditsBalance`、`src/app/[lng]/ai-social/components/HomeChat/index.tsx:260`、`src/api/`（新增 billing） | 全栈工程师 | T4.2 | 额度变化页面同步；不足时按钮禁用并提示升级；无假数据回退 | 2 |
 | T4.5 | 后台发放与兑换码（不接支付网关） | `apps/aitoearn-server/src/core/quota/`（后台接口）、前端最小管理页 | 全栈工程师 | T4.1 | 发放后额度立即可见；兑换码一次有效、可作废 | 2 |
@@ -249,19 +303,19 @@ relay:
 
 | 里程碑 | 人日 | 其中产品 | 其中架构 | 其中全栈 |
 | --- | --- | --- | --- | --- |
-| M0 决策与基线 | 10 | 5 | 5 | 0 |
+| M0 决策与基线 | 11 | 5 | 6 | 0 |
 | M1 部署底座 | 15 | 0 | 1 | 14 |
 | M2 登录注册与多用户 | 23 | 2 | 2 | 19 |
-| M3 首发双平台（Relay + TikTok） | 32 | 0 | 2 | 30 |
+| M3 首发双平台（cn Relay + TikTok） | 32 | 0 | 2 | 30 |
 | M4 计费与配额 | 17 | 0 | 1 | 16 |
 | M5 上线打磨 | 13 | 2 | 2 | 9 |
-| 小计 | **110** | **9** | **13** | **88** |
-| 缓冲（15%，用于 Relay 联调与平台审核回退） | 17 | — | — | — |
-| **合计** | **≈127 人日** | | | |
+| 小计 | **111** | **9** | **14** | **88** |
+| 缓冲（15%，用于 Relay 联调与 TikTok 审核回退） | 17 | — | — | — |
+| **合计** | **≈128 人日** | | | |
 
-与 v1 对比：总计 100 → 110 人日（缓冲后 115 → 127）。增量集中在 M1（+2：公网回调验收）与 M3（+8：平台级开关、Relay 配置与冒烟、混发约束）。
+与 v1 对比：总计 100 → 111 人日（缓冲后 115 → 128）。增量来自 M1 +2（公网回调验收）、M3 +8（平台级开关、Relay 配置与冒烟、混发约束）、M0 +1（TikTok 开发者应用申请与审核跟踪）。
 
-并行说明：M3 的两条支线（Relay 小红书 / 本地 TikTok）可分别交给两名全栈，是压缩工期的唯一有效手段；关键路径为 T0.2 → T3.2 → T3.3 → T3.5 → T3.6，其余任务挂在两侧。M4 需等 T3.2/T3.6 稳定后再定稿扣减点，避免 Relay 转发改变请求形态导致守卫位置返工。
+并行说明：M3 的两条支线（小红书 Relay / 本地 TikTok）可分别交给两名全栈，是压缩工期的唯一有效手段；关键路径为 P1(T0.2) → T3.2 → T3.3 → T3.5 → T3.6，TikTok 支线 P2(T0.5) → T3.7 独立并行。M4 需等 T3.2/T3.6 稳定后再定稿扣减点，避免 Relay 转发改变请求形态导致守卫位置返工；D3 未回复不影响 M4 主体，只影响其中 5 个验收点（T0.4 定价定稿、T4.1 单价档位、T4.2 超限错误码、T4.5 额度换算、T5.2 Relay 限流结论）。
 
 ---
 
@@ -269,11 +323,11 @@ relay:
 
 | # | 风险 | 影响 | 缓解 |
 | --- | --- | --- | --- |
-| R1 | **官方 Relay 未支持小红书，或只对特定套餐开放** | M3 主线直接失效 | T0.2 提前书面确认；未确认前不进入 T3.5；备选平台走决策 D2 |
-| R2 | **Relay 是全局开关**，直接配置会连带接管 TikTok 授权 | TikTok 授权行为不可控、双平台互相影响 | T3.2 平台级白名单改造为 M3 前置；未改完不配置 `relay` 段 |
+| R1 | **官方确认小红书在 cn 站点不可用 / 不覆盖** | M3 小红书主线直接失效 | T0.2 在 M3 开工前书面确认；站点已锁 cn，出现此情况升级为决策项，不得私自改国际版；确认前不进入 T3.3 |
+| R2 | **Relay 是全局开关**，直接配置会连带接管 TikTok 授权 | TikTok 授权行为不可控、双平台故障域合并 | T3.2 平台级白名单（仅 `xhs`）为 M3 前置；未改完不配置 `relay` 段 |
 | R3 | **Key 与站点错配**（cn Key + ai URL 或反之） | 全部 Relay 调用 401，表现为授权失败、发布失败 | T3.4 四条负向用例纳入验收；配置检查单写明"站点与 Key 必须同源" |
 | R4 | **回调地址不可公网达**（WAF/IP 白名单/证书问题） | 授权完成后账号不落库，用户反复授权 | T1.7 外网实机验收；上线前加入监控探活 |
-| R5 | **全站共用一把 Relay Key**，Relay 侧另有额度/会员限制 | 用户被 Relay 侧限流，本地额度却显示充足，投诉难定位 | 错误码区分与日志透传（T3.10）；向官方确认额度口径（D3），不把 Relay 额度当我们的额度 |
+| R5 | **全站共用一把 Relay Key**，Relay 侧另有额度/会员限制（**D3 未知**） | 用户被 Relay 侧限流，本地额度却显示充足，投诉难定位；且 T4.2 的"超限"分支无法验收 | 错误码区分与日志透传（T3.10）；D3 回复前 T4.2 只验本地分支并标 `TODO(D3)`；不把 Relay 额度当我们的额度 |
 | R6 | Relay 契约版本漂移（`/v2/...` 路径或字段变更） | 转发 404/校验失败，表现为 19001 | 锁定版本；T5.1 每日契约冒烟 + 告警；升级前先在 staging 跑授权与发布 |
 | R7 | `mixed relay + local accounts` 限制（错误码 15087） | 用户同时勾选小红书与 TikTok 直接报错 | T3.8 前端分组或后端拆单；接口文档明示 |
 | R8 | 我们的素材存储对 Relay 不可达 | 转发时素材上传失败，发布失败 | `cdnEndpoint` 必须公网 HTTPS；T3.6 检查替换后 URL；内网部署提前暴露对象存储 |
@@ -287,6 +341,7 @@ relay:
 | R16 | `config-editor` 在线改配置 + 重启接口暴露生产（可直接改 `relay` 段） | 误操作可让 Relay 链路瞬间全挂 | 生产关闭或加管理员二次确认；Relay 配置变更走发布流程（决策 D4） |
 | R17 | 登录契约若改动会连带改前端 `src/api/auth/` 与三个表单组件 | 返工 | T2.1 严格沿用现有前端契约 |
 | R18 | 小红书授权经第三方中转，用户数据流向需披露 | 合规与信任风险 | T5.4 在隐私政策中说明"授权与发布经第三方中转服务完成" |
+| R19 | **TikTok 开发者应用审核被拒或长期滞后**（P2） | T3.7 无法开工，首发平台只剩 1 个 | T0.5 与 P1 同时启动；scope 按最小集提交（先 `user.info.basic`/`video.upload`/`video.publish`）；准备"仅小红书先上线、TikTok 后补"的发布预案 |
 
 ---
 
@@ -294,9 +349,9 @@ relay:
 
 | 编号 | 决策 | 状态 | 选项与建议 |
 | --- | --- | --- | --- |
-| D1 | 首发平台 | **已定** | 小红书 + TikTok |
-| D2 | 小红书 Relay 站点与可用性 | **必须确认**（阻塞 T3.5） | 建议：中国版 `https://aitoearn.cn/api` + 中国版 Key（小红书为国内平台）。需官方书面确认小红书能在该站点完成授权与发布；若否，回退 T0.2 重选国内平台 |
-| D3 | Relay 侧的额度/计费口径 | **必须确认**（影响 M4 定价） | 需明确：同一把 Key 下官方是否限次/限会员、超额报什么错。建议先拿官方答复再定我们的点数单价，避免"我们卖了但 Relay 不让我们发" |
+| D1 | 首发平台 | **已锁定** | 小红书 + TikTok |
+| D2 | Relay 站点 | **已锁定（不可变更）** | 中国版 `https://aitoearn.cn/api` + 中国版 Key。变更需走正式变更流程；涉及国际平台时另行设计多站点方案。仍需官方书面确认"小红书在该站点可完成授权与发布"（T0.2 的验收项，不改变已定的站点选择） |
+| D3 | Relay 侧的额度口径与超限报错 | **外部待确认（不阻塞开工，阻塞 4 个验收点）** | 需明确：同一把 Key 下是否限次/限会员、超限返回什么错误码与 HTTP 状态。**阻塞：T0.4 定价定稿、T4.1 单价档位、T4.2"本地额度不足 vs Relay 超限"的错误码区分、T4.5 兑换码换算、T5.2 Relay 限流结论**。未回复前的处置：T4.2 只交付并验收本地分支，Relay 超限分支标 `TODO(D3)` 待回填 |
 | D4 | 生产是否保留 `config-editor` | 待定 | 建议关闭（其重启接口可直接改坏 `relay` 段） |
 | D5 | 计费口径 | **假设待确认**（已按建议默认值写入计划） | 当前假设：按点数；发布与生成分开计价；超额直接拒绝；新用户赠送免费额度。若改口径，M4 的 T4.1/T4.2/T4.4 需返工 |
 | D6 | 首版是否接支付 | **假设待确认**（已按建议默认值写入计划） | 当前假设：不接支付网关，仅后台发放 + 兑换码。若接支付，需追加独立工程量并推迟上线 |
@@ -313,6 +368,8 @@ relay:
 | 决策 | 选择 | 放弃的方案 | 理由 |
 | --- | --- | --- | --- |
 | 小红书授权与发布 | 走官方 Relay | 自研小红书授权与发布 | 本地 `rednote` 适配器没有 auth，`publish()` 只解析 `workLink` 不真正发布；自研等于从零做一套小红书发布，超出本期范围 |
+| Relay 站点 | 锁定中国版 `aitoearn.cn` | 国际版 `aitoearn.ai` / 双站点并存 | 小红书是国内平台，D2 已锁定；当前 `relay` 只有一组 `serverUrl`/`apiKey`，单实例只能连一个站点，双站点需另做改造 |
+| TikTok 接入方式 | 本地 OAuth + 自备开发者应用 | 也走 Relay 代授权 | Relay 在中国版站点，TikTok 属国际平台，跨站点未经验证；且 Relay 是全局开关，会让两平台共享同一故障域 |
 | Relay 作用域 | 改造成平台级白名单（仅 `xhs`） | 保持全局开关（两平台都走 Relay） | 全局开关会把 TikTok 授权也转发，等于把 TikTok 也押在官方服务上；且 cn/ai Key 不通用，单站点难以同时服务两平台 |
 | Relay 失败处理 | 降级开关 + 错误码透传 | 自动重试到成功 | Relay 是外部服务，无界重试会打爆并污染发布记录；失败即失败、可手工重试 |
 | 混发（小红书 + TikTok） | 前端分组或后端拆两个 flow | 放开混发 | `publish-flow.service.ts` 已有 15087 硬限制，改它等于改转发语义（accountId 全量替换），风险高于收益 |
