@@ -20,13 +20,25 @@ login:
     resendIntervalSeconds: 60
     # 开发环境（environment: development）未配置 mail / sms 时，直接使用该测试验证码
     testCode: '123456'
-    # 邮件/短信适配器：填写后服务端以 POST JSON 投递 { channel, target, code, expiresInSeconds }
+    # 邮件/短信适配器：provider 支持 http（默认）与 smtp（仅 mail 支持 smtp）
+    # http：服务端以 POST JSON 投递 { channel, target, code, expiresInSeconds } 到网关
     # mail:
+    #   provider: http
     #   endpoint: https://your-mail-gateway.example.com/send
-    #   token: ''
+    #   token: '<网关 Token 占位符>'
+    # smtp：直连邮件服务商，以下以 QQ 邮箱为例，pass 必须填 SMTP 授权码而不是登录密码
+    # mail:
+    #   provider: smtp
+    #   host: smtp.qq.com
+    #   port: 465
+    #   secure: true
+    #   user: your-account@qq.com
+    #   pass: '<SMTP 授权码占位符>'
+    #   from: AiToEarn <your-account@qq.com>
     # sms:
+    #   provider: http
     #   endpoint: https://your-sms-gateway.example.com/send
-    #   token: ''
+    #   token: '<网关 Token 占位符>'
   google:
     # 允许的 Google OAuth Client ID，生产环境必须配置
     clientIds: []
