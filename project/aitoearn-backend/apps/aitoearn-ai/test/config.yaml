@@ -162,40 +162,17 @@ ai:
           - text
     image:
       generation:
-        - name: gpt-image-2
-          description: GPT Image 2
+        - name: gpt-image-2.5
+          description: GPT Image 2.5
           tags:
             - en-US: Sale
               zh-CN: 限时
+          runtimeModel: gpt-image-2.5
           retry: 1
           sizes:
             - 1024x1024
             - 1536x1024
             - 1024x1536
-            - 1408x1056
-            - 1056x1408
-            - 1360x1088
-            - 1088x1360
-            - 1536x864
-            - 864x1536
-            - 1920x1920
-            - 2304x1536
-            - 1536x2304
-            - 2176x1632
-            - 1632x2176
-            - 2080x1664
-            - 1664x2080
-            - 2560x1440
-            - 1440x2560
-            - 2880x2880
-            - 3504x2336
-            - 2336x3504
-            - 3264x2448
-            - 2448x3264
-            - 3200x2560
-            - 2560x3200
-            - 3840x2160
-            - 2160x3840
           qualities:
             - auto
             - high
@@ -203,40 +180,17 @@ ai:
             - low
           styles: []
       edit:
-        - name: gpt-image-2
-          description: GPT Image 2
+        - name: gpt-image-2.5
+          description: GPT Image 2.5
           tags:
             - en-US: Sale
               zh-CN: 限时
+          runtimeModel: gpt-image-2.5
           retry: 1
           sizes:
             - 1024x1024
             - 1536x1024
             - 1024x1536
-            - 1408x1056
-            - 1056x1408
-            - 1360x1088
-            - 1088x1360
-            - 1536x864
-            - 864x1536
-            - 1920x1920
-            - 2304x1536
-            - 1536x2304
-            - 2176x1632
-            - 1632x2176
-            - 2080x1664
-            - 1664x2080
-            - 2560x1440
-            - 1440x2560
-            - 2880x2880
-            - 3504x2336
-            - 2336x3504
-            - 3264x2448
-            - 2448x3264
-            - 3200x2560
-            - 2560x3200
-            - 3840x2160
-            - 2160x3840
           maxInputImages: 16
     video:
       generation:
@@ -779,9 +733,9 @@ ai:
       lowPriorityMinPriority: 1000
       lowPriorityConcurrency: 2
     imageModels:
-      - model: gpt-image-2
-        displayName: GPT Image 2
-        runtimeModel: gpt-image-2
+      - model: gpt-image-2.5
+        displayName: GPT Image 2.5
+        runtimeModel: gpt-image-2.5
         queuePriority: 1
         tags:
           - en-US: Sale

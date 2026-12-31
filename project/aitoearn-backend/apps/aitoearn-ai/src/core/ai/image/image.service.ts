@@ -11,6 +11,7 @@ import { GeminiService } from '../libs/gemini/gemini.service'
 import { OpenaiService } from '../libs/openai'
 import { ModelsConfigService } from '../models-config'
 import { RelayMediaResolverService } from '../relay-media'
+import { pickSupportedImageSize } from './image-size.util'
 import {
   GeminiImageGenerationDto,
   ImageEditDto,
@@ -38,20 +39,14 @@ export class ImageService {
     @Optional() private readonly relayMediaResolver?: RelayMediaResolverService,
   ) { }
 
-  private resolveRuntimeImageModel(model: string, kind: 'generation' | 'edit'): string {
-    const modelConfig = kind === 'generation'
+  private getImageModelConfig(model: string, kind: 'generation' | 'edit') {
+    return kind === 'generation'
       ? this.modelsConfigService.config.image.generation.find(item => item.name === model)
       : this.modelsConfigService.config.image.edit.find(item => item.name === model)
-
-    return modelConfig?.runtimeModel ?? model
   }
 
   private getImageModelRetry(model: string, kind: 'generation' | 'edit'): number {
-    const modelConfig = kind === 'generation'
-      ? this.modelsConfigService.config.image.generation.find(item => item.name === model)
-      : this.modelsConfigService.config.image.edit.find(item => item.name === model)
-
-    return modelConfig?.retry ?? 0
+    return this.getImageModelConfig(model, kind)?.retry ?? 0
   }
 
   /**
@@ -118,7 +113,8 @@ export class ImageService {
    */
   async generation(request: ImageGenerationDto) {
     const { user, ...params } = request
-    const runtimeModel = this.resolveRuntimeImageModel(params.model, 'generation')
+    const modelConfig = this.getImageModelConfig(params.model, 'generation')
+    const runtimeModel = modelConfig?.runtimeModel ?? params.model
 
     if (!user) {
       throw new BadRequestException('userId is required')
@@ -129,10 +125,25 @@ export class ImageService {
       delete params.style
     }
 
-    const result = await this.openaiService.createImageGeneration({
-      ...params,
-      model: runtimeModel,
-    } as Omit<OpenAI.Images.ImageGenerateParams, 'user'> & { apiKey?: string })
+    if (params.size && modelConfig) {
+      params.size = pickSupportedImageSize(params.size, modelConfig.sizes)
+    }
+
+    // 上游每次请求只接受 n=1，需要多张时按次数逐个请求后合并结果
+    const count = params.n ?? 1
+    const responses: OpenAI.Images.ImagesResponse[] = []
+    for (let index = 0; index < count; index++) {
+      responses.push(await this.openaiService.createImageGeneration({
+        ...params,
+        n: 1,
+        model: runtimeModel,
+      } as Omit<OpenAI.Images.ImageGenerateParams, 'user'> & { apiKey?: string }))
+    }
+
+    const result: OpenAI.Images.ImagesResponse = {
+      ...responses[0],
+      data: responses.flatMap(item => item.data ?? []),
+    }
 
     for (const image of result.data || []) {
       if (image.url) {
@@ -161,7 +172,8 @@ export class ImageService {
    */
   async edit(request: ImageEditDto) {
     const { image, mask, user, ...params } = request
-    const runtimeModel = this.resolveRuntimeImageModel(params.model, 'edit')
+    const modelConfig = this.getImageModelConfig(params.model, 'edit')
+    const runtimeModel = modelConfig?.runtimeModel ?? params.model
 
     let imageFile: Uploadable | Uploadable[]
     if (Array.isArray(image)) {
@@ -183,7 +195,7 @@ export class ImageService {
       model: runtimeModel,
       image: imageFile,
       mask: maskFile,
-      size: params.size as 'auto',
+      size: params.size ? pickSupportedImageSize(params.size, modelConfig?.sizes ?? []) as 'auto' : undefined,
     })
 
     for (const image of imageResult.data || []) {

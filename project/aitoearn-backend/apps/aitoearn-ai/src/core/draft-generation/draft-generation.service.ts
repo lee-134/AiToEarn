@@ -23,6 +23,7 @@ import { z } from 'zod'
 import { TaskStatus } from '../../common'
 import { config } from '../../config'
 import { AiAvailabilityService } from '../ai-availability'
+import { pickSupportedImageSize } from '../ai/image/image-size.util'
 import { ImageService } from '../ai/image/image.service'
 import { VideoService } from '../ai/video/video.service'
 import { DraftGenerationMemoryService } from './draft-generation-memory.service'
@@ -340,7 +341,10 @@ export class DraftGenerationService {
       }
     }
 
-    const resolvedSize = this.resolveOpenAIImageSize(aspectRatio, imageSize)
+    const resolvedSize = pickSupportedImageSize(
+      this.resolveOpenAIImageSize(aspectRatio, imageSize),
+      (referenceImageUrls.length > 0 ? editModel?.sizes : generationModel?.sizes) ?? [],
+    )
 
     if (referenceImageUrls.length > 0 && editModel) {
       return {
