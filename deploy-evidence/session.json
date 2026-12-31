@@ -1,0 +1,69 @@
+{
+  "state": {
+    "url": "http://116.198.228.67:17688/c66fe02d12",
+    "text": "登录\n中文(简体)\n登录\n同意 《飞致云社区软件许可协议》\n请点击同意社区软件许可协议",
+    "ls": {
+      "GlobalState": "{\"isLoading\":false,\"loadingText\":\"\",\"isLogin\":false,\"csrfToken\":\"\",\"entrance\":\"c66fe02d12\",\"language\":\"zh\",\"themeConfig\":{\"panelName\":\"1Panel\",\"primary\":\"#005eeb\",\"theme\":\"light\",\"footer\":true,\"themeColor\":\"\",\"title\":\"\",\"logo\":\"\",\"logoWithText\":\"\",\"favicon\":\"\",\"loginImage\":\"\",\"loginBackground\":\"\",\"loginBgType\":\"\",\"loginBtnLinkColor\":\"\"},\"watermark\":null,\"watermarkShow\":false,\"openMenuTabs\":false,\"isFullScreen\":false,\"isOnRestart\":false,\"agreeLicense\":false,\"hasNewVersion\":false,\"ignoreCaptcha\":true,\"device\":1,\"lastFilePath\":\"\",\"currentDB\":\"\",\"currentPgDB\":\"\",\"currentRedisDB\":\"\",\"currentMongodbDB\":\"\",\"showEntranceWarn\":true,\"defaultNetwork\":\"all\",\"defaultIO\":\"all\",\"isFxplay\":false,\"isProductPro\":false,\"isIntl\":false,\"docWithRegion\":true,\"productProExpires\":0,\"isMasterProductPro\":false,\"isOffLine\":false,\"masterAlias\":\"\",\"currentNode\":\"local\",\"currentNodeAddr\":\"\"}",
+      "lang": "zh"
+    },
+    "title": "1Panel"
+  },
+  "cookies": [
+    {
+      "name": "panel_public_key",
+      "value": "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUFzVnAvajE0QVp5MXdEY25hOW1vTQowVGJheXo1Q2dvQXZieVBnbXU5eEJ1eStOTE9HMjNGcG1CbmVsVkl2NzBjOUpkU2pCb2JOTHd0VlNRQjBlUGl4Cnc1SXJLZEVUcUE5SUF6WnZHckZZQ3BheFlocnl5eDdIbHd4YU1aWVZyVEZuZXUxTlc3aWQrSldVWGJ2MVZDMFgKaU54bzlJYURkMnpKbFdzbTRwUm14OUNRZFhWUTdLbStuTkxNUllCQTFYNUdkakpRT2ZTWEZ3STB3UWlaZEprawpXbXJZVlQ4SmxabHd5TE9Gck9RRFAxMjlDYlRpYVdoUkxmaWhXN2FTZThqZjRDMWNlZkQ2dXVrSitOM1ptaFpLCmRYaGFuNzZ6akRQblQxOFpvOG9oK3BZUjc2NmIzRDJSYmt2MmdhZVBzK0RXSThZYWhNKzBGaFQxME1iRTk5Zk0KcndJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg%3D%3D",
+      "domain": "116.198.228.67",
+      "path": "/",
+      "expires": 1799294702.891894,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "acw_tc",
+      "value": "968bf11917986899057914787e183f920df17859f295f84033990b7bcd",
+      "domain": "www.fit2cloud.com",
+      "path": "/",
+      "expires": 1798693505.802053,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "cdn_sec_tc",
+      "value": "968bf11917986899057914787e183f920df17859f295f84033990b7bcd",
+      "domain": "www.fit2cloud.com",
+      "path": "/",
+      "expires": 1798693505.802128,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_ga_7D2ZT7VWRV",
+      "value": "GS2.1.s1798689906$o1$g0$t1798689906$j60$l0$h0",
+      "domain": ".fit2cloud.com",
+      "path": "/",
+      "expires": 1833249906.099541,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "_ga",
+      "value": "GA1.1.447248719.1798689906",
+      "domain": ".fit2cloud.com",
+      "path": "/",
+      "expires": 1833249906.099802,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "api": [
+    "GET 200 http://116.198.228.67:17688/api/v2/core/auth/setting\n   REQ: \n   RES: {\"code\":200,\"message\":\"\",\"data\":{\"isDemo\":false,\"isIntl\":false,\"isOffLine\":false,\"isFxplay\":false,\"language\":\"zh\",\"menuTabs\":\"Disable\",\"panelName\":\"1Panel\",\"theme\":\"light\",\"needCaptcha\":false,\"passkeySetting\":false}}",
+    "GET 200 http://116.198.228.67:17688/api/v2/core/xpack/settings/search\n   REQ: \n   RES: {\"code\":200,\"message\":\"\",\"data\":{\"title\":\"\",\"logo\":\"\",\"logoWithText\":\"\",\"loginImage\":\"\",\"loginBgType\":\"\",\"loginBackground\":\"\",\"loginBtnLinkColor\":\"\",\"favicon\":\"\",\"theme\":\"\",\"themeColor\":\"\",\"masterAlias\":\"\",\"watermark\":\"\",\"watermarkShow\":\"\",\"proxyDocker\":\"\"}}",
+    "GET 404 http://116.198.228.67:17688/api/v2/images/loginImage?t=1798689902827\n   REQ: \n   RES: ",
+    "GET 404 http://116.198.228.67:17688/api/v2/images/loginBackground?t=1798689902827\n   REQ: \n   RES: "
+  ]
+}
