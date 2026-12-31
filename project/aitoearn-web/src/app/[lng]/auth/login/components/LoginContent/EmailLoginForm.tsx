@@ -1,6 +1,6 @@
 /**
- * EmailLoginForm - 邮箱验证码登录表单（国外环境）
- * 支持 Google 登录 + 邮箱验证码登录，可按场景隐藏 Google 登录
+ * EmailLoginForm - 邮箱登录表单（国外环境）
+ * 支持 Google 登录、邮箱验证码登录与邮箱密码登录，可按场景隐藏 Google 登录
  */
 
 'use client'
@@ -9,6 +9,7 @@ import type { GoogleLoginParams } from '@/api/auth/auth.types'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { GoogleLogin } from '@react-oauth/google'
 import { Loader2 } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -20,10 +21,14 @@ import { useTransClient } from '@/app/i18n/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useGetClientLng } from '@/hooks/useSystem'
+import { useLoginDialogStore } from '@/store/login-dialog'
 import { useUserStore } from '@/store/user'
+import { cn } from '@/utils/className'
 import { toast } from '@/utils/ui/toast'
 
-import { useCountdown } from './useCountdown'
+import { useCountdown } from '../../../hooks/useCountdown'
+import { AUTH_CODE_TOO_FREQUENT, getAuthErrorText } from '../../../utils/authErrorText'
+import { PasswordLoginForm } from './PasswordLoginForm'
 
 interface EmailLoginFormProps {
   /** 弹框模式：登录成功回调，替代 router.push */
@@ -41,6 +46,8 @@ interface EmailLoginFormData {
   code: string
 }
 
+type LoginMode = 'code' | 'password'
+
 export function EmailLoginForm({
   onLoginSuccess,
   redirectUrl,
@@ -55,6 +62,7 @@ export function EmailLoginForm({
   const lng = useGetClientLng()
   const { countdown, isCounting, start: startCountdown } = useCountdown()
   const [sendingCode, setSendingCode] = useState(false)
+  const [mode, setMode] = useState<LoginMode>('code')
   const googleContainerRef = useRef<HTMLDivElement>(null)
   const [googleBtnWidth, setGoogleBtnWidth] = useState(0)
 
@@ -99,14 +107,18 @@ export function EmailLoginForm({
 
     setSendingCode(true)
     try {
-      const res = await sendEmailCodeApi({ mail: email })
+      const res = await sendEmailCodeApi({ mail: email }, true)
       if (res?.code === 0) {
         toast.success(t('codeSentSuccess'))
         startCountdown()
+        return
       }
-      else {
-        toast.error(res?.message || t('codeSendFailed'))
+
+      // 触发后端限频时同样进入倒计时，避免用户连续点击
+      if (res?.code === AUTH_CODE_TOO_FREQUENT) {
+        startCountdown()
       }
+      toast.error(res ? getAuthErrorText(res.code, t, res.message) : t('codeSendFailed'))
     }
     catch {
       toast.error(t('codeSendFailed'))
@@ -138,7 +150,7 @@ export function EmailLoginForm({
         }
       }
       else {
-        toast.error(res.message || t('loginFailed'))
+        toast.error(getAuthErrorText(res.code, t, res.message))
       }
     }
     catch {
@@ -180,6 +192,11 @@ export function EmailLoginForm({
     }
   }
 
+  /** 跳转注册/找回密码前先关闭可能存在的登录弹框 */
+  const closeLoginDialogIfOpen = () => {
+    useLoginDialogStore.getState().closeLoginDialog()
+  }
+
   return (
     <>
       {showGoogleLogin && (
@@ -211,68 +228,109 @@ export function EmailLoginForm({
         </>
       )}
 
-      {/* 邮箱验证码表单 */}
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-        <div>
-          <Input
-            type="email"
-            placeholder={t('emailPlaceholder')}
-            {...form.register('email')}
-            className="h-12 rounded-xl border-input bg-background px-4 text-base placeholder:text-muted-foreground/70 focus:border-ring focus:ring-0"
-          />
-          {form.formState.errors.email && (
-            <p className="mt-1 text-xs text-destructive">
-              {form.formState.errors.email.message}
-            </p>
-          )}
-        </div>
+      {/* 登录方式切换 */}
+      <div className="mb-4 flex rounded-xl bg-muted p-1">
+        {(['code', 'password'] as const).map(item => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setMode(item)}
+            className={cn(
+              'flex-1 cursor-pointer rounded-lg px-3 py-2 text-sm transition-colors',
+              mode === item
+                ? 'bg-background font-medium text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {item === 'code' ? t('codeLogin') : t('passwordLogin')}
+          </button>
+        ))}
+      </div>
 
-        <div className="flex gap-2">
-          <div className="flex-1">
+      {mode === 'code' ? (
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <div>
             <Input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="off"
-              placeholder={t('enterCode')}
-              {...form.register('code')}
+              type="email"
+              placeholder={t('emailPlaceholder')}
+              {...form.register('email')}
               className="h-12 rounded-xl border-input bg-background px-4 text-base placeholder:text-muted-foreground/70 focus:border-ring focus:ring-0"
             />
-            {form.formState.errors.code && (
+            {form.formState.errors.email && (
               <p className="mt-1 text-xs text-destructive">
-                {form.formState.errors.code.message}
+                {form.formState.errors.email.message}
               </p>
             )}
           </div>
+
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <Input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                autoComplete="off"
+                placeholder={t('enterCode')}
+                {...form.register('code')}
+                className="h-12 rounded-xl border-input bg-background px-4 text-base placeholder:text-muted-foreground/70 focus:border-ring focus:ring-0"
+              />
+              {form.formState.errors.code && (
+                <p className="mt-1 text-xs text-destructive">
+                  {form.formState.errors.code.message}
+                </p>
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isCounting || sendingCode}
+              onClick={handleSendCode}
+              className="h-12 shrink-0 cursor-pointer rounded-xl px-4"
+            >
+              {sendingCode ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : isCounting ? (
+                `${countdown}s`
+              ) : (
+                t('sendCode')
+              )}
+            </Button>
+          </div>
+
           <Button
-            type="button"
-            variant="outline"
-            disabled={isCounting || sendingCode}
-            onClick={handleSendCode}
-            className="h-12 shrink-0 cursor-pointer rounded-xl px-4"
+            type="submit"
+            disabled={form.formState.isSubmitting}
+            className="h-12 w-full cursor-pointer rounded-xl text-base font-medium"
           >
-            {sendingCode ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isCounting ? (
-              `${countdown}s`
+            {form.formState.isSubmitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
-              t('sendCode')
+              t('login')
             )}
           </Button>
-        </div>
+        </form>
+      ) : (
+        <PasswordLoginForm onLoginSuccess={onLoginSuccess} redirectUrl={redirect ?? undefined} />
+      )}
 
-        <Button
-          type="submit"
-          disabled={form.formState.isSubmitting}
-          className="h-12 w-full cursor-pointer rounded-xl text-base font-medium"
+      {/* 找回密码 / 注册入口 */}
+      <div className="mt-4 flex items-center justify-center gap-3 text-sm text-muted-foreground">
+        <Link
+          href="/auth/forgot-password"
+          onClick={closeLoginDialogIfOpen}
+          className="underline-offset-4 hover:text-foreground hover:underline"
         >
-          {form.formState.isSubmitting ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            t('login')
-          )}
-        </Button>
-      </form>
+          {t('forgotPassword')}
+        </Link>
+        <span className="text-muted-foreground/40">·</span>
+        <Link
+          href="/auth/register"
+          onClick={closeLoginDialogIfOpen}
+          className="underline-offset-4 hover:text-foreground hover:underline"
+        >
+          {t('goRegister')}
+        </Link>
+      </div>
     </>
   )
 }

@@ -1,11 +1,11 @@
-import type { AuthRequestOptions, CodeLoginResponse, EmailCodeLoginParams, GoogleLoginParams, LoginResponse, PhoneCodeLoginParams, SendEmailCodeParams, SendPhoneCodeParams, UpdateUserInfoParams } from './auth.types'
+import type { AuthRequestOptions, CodeLoginResponse, EmailCodeLoginParams, GoogleLoginParams, LoginResponse, PasswordLoginParams, PhoneCodeLoginParams, RegisterParams, ResetPasswordParams, SendEmailCodeParams, SendPhoneCodeParams, UpdateUserInfoParams } from './auth.types'
 import type { UserInfo } from '@/store/user'
 import type { RequestOptions } from '@/utils/request'
 import http from '@/utils/request'
 
-/** 发送邮箱验证码 */
-export function sendEmailCodeApi(data: SendEmailCodeParams) {
-  return http.post<null>('login/mail', data)
+/** 发送邮箱验证码，silent 为 true 时由调用方自行展示错误文案 */
+export function sendEmailCodeApi(data: SendEmailCodeParams, silent?: boolean) {
+  return http.post<null>('login/mail', data, silent)
 }
 
 /** 邮箱验证码登录 */
@@ -46,4 +46,26 @@ export function updateUserInfoApi(data: UpdateUserInfoParams) {
  */
 export function googleLoginApi(data: GoogleLoginParams) {
   return http.post<LoginResponse>('login/google', data)
+}
+
+/**
+ * 邮箱验证码注册
+ * 注册成功后直接返回登录态。
+ */
+export function registerApi(data: RegisterParams, silent = true) {
+  return http.post<LoginResponse>('login/register', data, silent)
+}
+
+/**
+ * 邮箱密码登录
+ */
+export function passwordLoginApi(data: PasswordLoginParams, silent = true) {
+  return http.post<LoginResponse>('login/password', data, silent)
+}
+
+/**
+ * 邮箱验证码重置密码
+ */
+export function resetPasswordApi(data: ResetPasswordParams, silent = true) {
+  return http.post<null>('login/password/reset', data, silent)
 }

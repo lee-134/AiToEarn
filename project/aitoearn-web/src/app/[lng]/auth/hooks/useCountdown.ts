@@ -1,5 +1,6 @@
 /**
  * useCountdown - 验证码倒计时 hook
+ * 登录、注册、找回密码三个页面共用。
  */
 
 import { useCallback, useEffect, useState } from 'react'

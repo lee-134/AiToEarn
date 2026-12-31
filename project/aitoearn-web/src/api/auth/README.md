@@ -16,24 +16,32 @@
 | `emailCodeLoginApi` | `POST login/mail/verify`  | 邮箱验证码登录               |
 | `getUserInfoApi`    | `GET user/mine`           | Get Current User Information |
 | `googleLoginApi`    | `POST login/google`       | Google 登录                  |
+| `passwordLoginApi`  | `POST login/password`     | 邮箱密码登录                 |
 | `phoneCodeLoginApi` | `POST login/phone/verify` | 手机验证码登录               |
+| `registerApi`       | `POST login/register`     | 邮箱验证码注册               |
+| `resetPasswordApi`  | `POST login/password/reset` | 邮箱验证码重置密码         |
 | `sendEmailCodeApi`  | `POST login/mail`         | 发送邮箱验证码               |
 | `sendPhoneCodeApi`  | `POST login/phone`        | 发送手机验证码               |
 | `updateUserInfoApi` | `PUT user/info/update`    | Update User Information      |
 
+> `sendEmailCodeApi`、`registerApi`、`passwordLoginApi`、`resetPasswordApi` 支持 `silent` 参数，为 `true` 时不弹全局错误提示，由调用方用 `getAuthErrorText` 展示人话文案。
+
 ## 类型清单
 
-| 名称                   | 类型        | 说明                            |
-| ---------------------- | ----------- | ------------------------------- |
-| `AuthRequestOptions`   | `interface` | 鉴权请求选项。                  |
-| `CodeLoginResponse`    | `interface` | CodeLoginResponse 响应数据。    |
-| `EmailCodeLoginParams` | `interface` | EmailCodeLoginParams 请求参数。 |
-| `GoogleLoginParams`    | `interface` | GoogleLoginParams 请求参数。    |
-| `LoginResponse`        | `interface` | LoginResponse 响应数据。        |
-| `PhoneCodeLoginParams` | `interface` | PhoneCodeLoginParams 请求参数。 |
-| `SendEmailCodeParams`  | `interface` | SendEmailCodeParams 请求参数。  |
-| `SendPhoneCodeParams`  | `interface` | SendPhoneCodeParams 请求参数。  |
-| `UpdateUserInfoParams` | `interface` | 更新用户信息请求参数。          |
+| 名称                        | 类型        | 说明                            |
+| --------------------------- | ----------- | ------------------------------- |
+| `AuthRequestOptions`        | `interface` | 鉴权请求选项。                  |
+| `CodeLoginResponse`         | `interface` | CodeLoginResponse 响应数据。    |
+| `EmailCodeLoginParams`      | `interface` | EmailCodeLoginParams 请求参数。 |
+| `GoogleLoginParams`         | `interface` | GoogleLoginParams 请求参数。    |
+| `LoginResponse`             | `interface` | LoginResponse 响应数据。        |
+| `PasswordLoginParams`       | `interface` | 邮箱密码登录请求参数。          |
+| `PhoneCodeLoginParams`      | `interface` | PhoneCodeLoginParams 请求参数。 |
+| `RegisterParams`            | `interface` | 邮箱验证码注册请求参数。        |
+| `ResetPasswordParams`       | `interface` | 邮箱验证码重置密码请求参数。    |
+| `SendEmailCodeParams`       | `interface` | SendEmailCodeParams 请求参数。  |
+| `SendPhoneCodeParams`       | `interface` | SendPhoneCodeParams 请求参数。  |
+| `UpdateUserInfoParams`      | `interface` | 更新用户信息请求参数。          |
 
 ## 常量清单
 

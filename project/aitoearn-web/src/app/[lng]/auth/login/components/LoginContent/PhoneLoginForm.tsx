@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input'
 import { useUserStore } from '@/store/user'
 import { toast } from '@/utils/ui/toast'
 
-import { useCountdown } from './useCountdown'
+import { useCountdown } from '../../../hooks/useCountdown'
 
 interface PhoneLoginFormProps {
   /** 弹框模式：登录成功回调，替代 router.push */

@@ -62,6 +62,34 @@ export interface GoogleLoginParams {
 }
 
 /**
+ * RegisterParams 请求参数。
+ */
+export interface RegisterParams {
+  mail: string
+  code: string
+  password: string
+  name?: string
+  inviteCode?: string
+}
+
+/**
+ * PasswordLoginParams 请求参数。
+ */
+export interface PasswordLoginParams {
+  mail: string
+  password: string
+}
+
+/**
+ * ResetPasswordParams 请求参数。
+ */
+export interface ResetPasswordParams {
+  mail: string
+  code: string
+  password: string
+}
+
+/**
  * 鉴权请求选项。
  */
 export interface AuthRequestOptions {
