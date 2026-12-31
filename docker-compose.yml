@@ -83,13 +83,10 @@ services:
     volumes:
       - ./scripts/init.mjs:/app/init.mjs:ro
       - ./scripts/init-package.json:/app/package.json:ro
-      - init-data:/data/init
     working_dir: /app
     environment:
       MONGO_URI: mongodb://admin:password@mongodb:27017
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET to the same random key as backend auth.secret}
       DB_NAME: aitoearn
-      AUTO_LOGIN_TOKEN_PATH: /data/init/token.txt
     entrypoint: /bin/sh -c "npm install --omit=dev 2>/dev/null && node init.mjs"
     networks:
       - aitoearn-network
@@ -166,13 +163,8 @@ services:
     depends_on:
       aitoearn-server:
         condition: service_healthy
-      aitoearn-init:
-        condition: service_completed_successfully
-    volumes:
-      - init-data:/data/init:ro
     networks:
       - aitoearn-network
-    command: ["/bin/sh", "-c", "AUTO_LOGIN_TOKEN=$$(cat /data/init/token.txt 2>/dev/null || true); if [ -z \"$$AUTO_LOGIN_TOKEN\" ]; then echo 'AUTO_LOGIN_TOKEN is missing. Check the aitoearn-init container logs.' >&2; exit 1; fi; export AUTO_LOGIN_TOKEN; exec node server.js"]
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: 1
@@ -221,6 +213,4 @@ volumes:
   redis-data:
     driver: local
   rustfs-data:
-    driver: local
-  init-data:
     driver: local

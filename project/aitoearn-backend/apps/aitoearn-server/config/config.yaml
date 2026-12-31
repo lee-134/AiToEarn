@@ -13,6 +13,23 @@ environment: production
 auth:
   secret: ''
   internalToken: ''
+login:
+  tokenExpiresInSeconds: 2592000
+  verification:
+    codeExpiresInSeconds: 600
+    resendIntervalSeconds: 60
+    # 开发环境（environment: development）未配置 mail / sms 时，直接使用该测试验证码
+    testCode: '123456'
+    # 邮件/短信适配器：填写后服务端以 POST JSON 投递 { channel, target, code, expiresInSeconds }
+    # mail:
+    #   endpoint: https://your-mail-gateway.example.com/send
+    #   token: ''
+    # sms:
+    #   endpoint: https://your-sms-gateway.example.com/send
+    #   token: ''
+  google:
+    # 允许的 Google OAuth Client ID，生产环境必须配置
+    clientIds: []
 apiKey:
   prefix: ai_
 redis:

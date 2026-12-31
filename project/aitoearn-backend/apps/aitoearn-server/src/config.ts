@@ -7,6 +7,7 @@ import { mongodbConfigSchema } from '@yikart/mongodb'
 import { redisConfigSchema } from '@yikart/redis'
 import { redlockConfigSchema } from '@yikart/redlock'
 import z from 'zod'
+import { loginConfigSchema } from './core/auth/auth.config'
 import { bilibiliConfigSchema } from './core/channels/platforms/bilibili/bilibili.config'
 import { douyinConfigSchema } from './core/channels/platforms/douyin/douyin.config'
 import { facebookConfigSchema } from './core/channels/platforms/facebook/facebook.config'
@@ -59,6 +60,7 @@ export const appConfigSchema = z.object({
   ...baseConfig.shape,
   environment: z.enum(['development', 'production']).default('development'),
   auth: aitoearnAuthConfigSchema,
+  login: loginConfigSchema,
   apiKey: apiKeyConfigSchema,
   redis: redisConfigSchema,
   mongodb: mongodbConfigSchema,

@@ -26,6 +26,26 @@ export class ServerRedisService {
     return this.redis.get(ServerRedisKeys.shortLink(code))
   }
 
+  async saveLoginVerificationCode(channel: string, target: string, code: string, ttlSeconds: number): Promise<boolean> {
+    return this.redis.set(ServerRedisKeys.loginVerificationCode(channel, target), code, ttlSeconds)
+  }
+
+  async getLoginVerificationCode(channel: string, target: string): Promise<string | null> {
+    return this.redis.get(ServerRedisKeys.loginVerificationCode(channel, target))
+  }
+
+  async deleteLoginVerificationCode(channel: string, target: string): Promise<boolean> {
+    return this.redis.del(ServerRedisKeys.loginVerificationCode(channel, target))
+  }
+
+  async acquireLoginVerificationSendLock(channel: string, target: string, ttlSeconds: number): Promise<boolean> {
+    return this.redis.setNx(ServerRedisKeys.loginVerificationSendLock(channel, target), '1', ttlSeconds)
+  }
+
+  async incrementLoginVerificationAttempts(channel: string, target: string, ttlSeconds: number): Promise<number> {
+    return this.incrementRateLimit(ServerRedisKeys.loginVerificationAttempts(channel, target), ttlSeconds)
+  }
+
   async saveChannelAuthSession<T>(sessionId: string, session: T, ttlSeconds = 60 * 5): Promise<boolean> {
     return this.redis.setJson(ServerRedisKeys.channelAuthSession(sessionId), session, ttlSeconds)
   }

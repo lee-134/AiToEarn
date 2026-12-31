@@ -82,6 +82,40 @@ export const messages: Record<ResponseCode, Record<Locale, MessageValue>> = {
     'zh-CN': '用户状态错误',
   },
 
+  // 12100 (login)
+  [ResponseCode.LoginCodeExpired]: {
+    'en-US': 'Verification code expired, please request a new one',
+    'zh-CN': '验证码已失效，请重新获取',
+  },
+  [ResponseCode.LoginCodeInvalid]: {
+    'en-US': 'Invalid verification code',
+    'zh-CN': '验证码错误',
+  },
+  [ResponseCode.LoginCodeSendTooFrequent]: {
+    'en-US': 'Verification code requested too frequently, please retry later',
+    'zh-CN': '验证码发送过于频繁，请稍后再试',
+  },
+  [ResponseCode.LoginCodeSendFailed]: {
+    'en-US': 'Failed to send verification code',
+    'zh-CN': '验证码发送失败',
+  },
+  [ResponseCode.LoginSenderNotConfigured]: {
+    'en-US': 'Verification code sender is not configured',
+    'zh-CN': '验证码发送服务未配置',
+  },
+  [ResponseCode.LoginMailAlreadyRegistered]: {
+    'en-US': 'This email is already registered',
+    'zh-CN': '该邮箱已注册',
+  },
+  [ResponseCode.LoginPasswordInvalid]: {
+    'en-US': 'Invalid email or password',
+    'zh-CN': '邮箱或密码错误',
+  },
+  [ResponseCode.LoginGoogleCredentialInvalid]: {
+    'en-US': 'Invalid Google credential',
+    'zh-CN': 'Google 凭证无效',
+  },
+
   // 12300 (ai)
   [ResponseCode.InvalidModel]: {
     'en-US': 'Invalid AI model',

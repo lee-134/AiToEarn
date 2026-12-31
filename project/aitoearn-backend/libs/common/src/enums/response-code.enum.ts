@@ -33,6 +33,16 @@ export enum ResponseCode {
   UserStorageExceeded = 12002,
   UserStatusError = 12003,
 
+  // 12100-12199: login（登录注册）
+  LoginCodeExpired = 12100,
+  LoginCodeInvalid = 12101,
+  LoginCodeSendTooFrequent = 12102,
+  LoginCodeSendFailed = 12103,
+  LoginSenderNotConfigured = 12104,
+  LoginMailAlreadyRegistered = 12105,
+  LoginPasswordInvalid = 12106,
+  LoginGoogleCredentialInvalid = 12107,
+
   // 12300-12399: ai（AI 模块）
   InvalidModel = 12300,
   AiCallFailed = 12301,

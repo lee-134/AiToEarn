@@ -105,6 +105,29 @@ export class User extends WithTimestampSchema {
 
   @Prop({
     required: false,
+    index: true,
+  })
+  phone?: string
+
+  @Prop({
+    required: false,
+    select: false,
+  })
+  password?: string // scrypt 派生后的密码哈希（十六进制）
+
+  @Prop({
+    required: false,
+    select: false,
+  })
+  salt?: string // 密码哈希使用的随机盐
+
+  @Prop({
+    required: false,
+  })
+  inviteCode?: string // 注册时使用的邀请码
+
+  @Prop({
+    required: false,
   })
   avatar?: string
 

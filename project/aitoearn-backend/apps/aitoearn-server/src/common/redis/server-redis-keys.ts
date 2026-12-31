@@ -7,6 +7,18 @@ export class ServerRedisKeys {
     return `server:shortLink:${code}`
   }
 
+  static loginVerificationCode(channel: string, target: string): string {
+    return `login:verification:code:${channel}:${target}`
+  }
+
+  static loginVerificationSendLock(channel: string, target: string): string {
+    return `login:verification:sendLock:${channel}:${target}`
+  }
+
+  static loginVerificationAttempts(channel: string, target: string): string {
+    return `login:verification:attempts:${channel}:${target}`
+  }
+
   static channelCredential(accountId: string): string {
     return `channels:credential:${accountId}`
   }

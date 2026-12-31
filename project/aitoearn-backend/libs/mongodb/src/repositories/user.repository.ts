@@ -23,6 +23,26 @@ export class UserRepository extends BaseRepository<User> {
     return userInfo as LeanDoc<User> | null
   }
 
+  async getByMail(mail: string): Promise<LeanDoc<User> | null> {
+    return await this.model.findOne({ mail }).lean({ virtuals: true }).exec() as LeanDoc<User> | null
+  }
+
+  async getByMailWithPassword(mail: string): Promise<LeanDoc<User> | null> {
+    return await this.model.findOne({ mail }).select('+password +salt').lean({ virtuals: true }).exec() as LeanDoc<User> | null
+  }
+
+  async getByPhone(phone: string): Promise<LeanDoc<User> | null> {
+    return await this.model.findOne({ phone }).lean({ virtuals: true }).exec() as LeanDoc<User> | null
+  }
+
+  async updatePasswordById(userId: string, password: string, salt: string): Promise<boolean> {
+    const res = await this.model.updateOne(
+      { _id: userId },
+      { $set: { password, salt } },
+    )
+    return res.modifiedCount > 0
+  }
+
   async updateAiConfigById(userId: string, aiConfig: Partial<UserAiInfo>): Promise<boolean> {
     const res = await this.model.updateOne(
       { _id: userId },
