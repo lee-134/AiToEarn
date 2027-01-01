@@ -10,6 +10,7 @@ import { runWithAiGenerationRetry } from '../ai-generation-retry.util'
 import { GeminiService } from '../libs/gemini/gemini.service'
 import { OpenaiService } from '../libs/openai'
 import { ModelsConfigService } from '../models-config'
+import { ModelCatalogService } from '../models-config/model-catalog.service'
 import { RelayMediaResolverService } from '../relay-media'
 import {
   GeminiImageGenerationDto,
@@ -34,6 +35,7 @@ export class ImageService {
     private readonly geminiService: GeminiService,
     private readonly aiLogRepo: AiLogRepository,
     private readonly modelsConfigService: ModelsConfigService,
+    private readonly modelCatalogService: ModelCatalogService,
     private readonly queueService: QueueService,
     @Optional() private readonly relayMediaResolver?: RelayMediaResolverService,
   ) { }
@@ -393,7 +395,10 @@ export class ImageService {
    * @param data 查询参数，包含可选的 userId 和 userType，可用于后续个性化模型推荐
    */
   async generationModelConfig(_data: ImageGenerationModelsQueryDto) {
-    return this.modelsConfigService.config.image.generation
+    return this.modelCatalogService.filterAvailable(
+      this.modelsConfigService.config.image.generation,
+      model => model.runtimeModel ?? model.name,
+    )
   }
 
   /**
@@ -401,7 +406,10 @@ export class ImageService {
    * @param data 查询参数，包含可选的 userId 和 userType，可用于后续个性化模型推荐
    */
   async editModelConfig(_data: ImageEditModelsQueryDto) {
-    return this.modelsConfigService.config.image.edit
+    return this.modelCatalogService.filterAvailable(
+      this.modelsConfigService.config.image.edit,
+      model => model.runtimeModel ?? model.name,
+    )
   }
 
   /**

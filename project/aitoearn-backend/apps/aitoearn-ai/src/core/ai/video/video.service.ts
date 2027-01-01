@@ -14,6 +14,7 @@ import {
 } from '@yikart/mongodb'
 import { TaskStatus } from '../../../common'
 import { ModelsConfigService } from '../models-config'
+import { ModelCatalogService } from '../models-config/model-catalog.service'
 import { DashscopeVideoService } from './dashscope'
 import { GrokVideoService } from './grok'
 import { OpenAIVideoService } from './openai'
@@ -36,6 +37,7 @@ export class VideoService {
     private readonly userRepo: UserRepository,
     private readonly aiLogRepo: AiLogRepository,
     private readonly modelsConfigService: ModelsConfigService,
+    private readonly modelCatalogService: ModelCatalogService,
     private readonly assetsService: AssetsService,
     private readonly videoMetadataService: VideoMetadataService,
     private readonly materialGroupRepository: MaterialGroupRepository,
@@ -293,7 +295,10 @@ export class VideoService {
    * 获取视频生成模型参数
    */
   async getVideoGenerationModelParams(_data: VideoGenerationModelsQueryDto) {
-    return this.modelsConfigService.config.video.generation
+    return this.modelCatalogService.filterAvailable(
+      this.modelsConfigService.config.video.generation,
+      model => model.name,
+    )
   }
 
   private async ensureSavedVideoMedia(aiLog: VideoAiLog): Promise<{ mediaId?: string, coverUrl?: string, groupId?: string }> {

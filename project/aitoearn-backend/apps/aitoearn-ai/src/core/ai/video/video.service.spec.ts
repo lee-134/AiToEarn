@@ -113,6 +113,7 @@ describe('videoService', () => {
       {} as UserRepository,
       mockAiLogRepo as unknown as AiLogRepository,
       { config: { video: { generation: generationModels } } } as never,
+      { filterAvailable: vi.fn(async (models: unknown[]) => models) } as never,
       mockAssetsService as unknown as AssetsService,
       mockVideoMetadataService as unknown as VideoMetadataService,
       mockMaterialGroupRepository as unknown as MaterialGroupRepository,

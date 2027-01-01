@@ -44,99 +44,15 @@ assets:
   provider: s3
 ai:
   models:
+    showAll: false
+    upstream:
+      enabled: true
+      ttlSeconds: 300
+      timeoutMs: 8000
     chat:
-      - name: gemini-3.1-pro-preview
-        description: Gemini 3.1 Pro Preview
+      - name: gpt-6.2-sol
+        description: GPT-6.2 Sol
         tags: []
-        channel: gemini
-        scenes:
-          - web
-          - comment
-          - draft-generation
-        inputModalities:
-          - text
-          - image
-          - audio
-          - video
-        outputModalities:
-          - text
-      - name: gemini-3.5-flash
-        description: Gemini 3.5 Flash
-        tags: []
-        channel: gemini
-        scenes:
-          - web
-          - comment
-          - draft-generation
-        inputModalities:
-          - text
-          - image
-          - audio
-          - video
-        outputModalities:
-          - text
-      - name: gemini-3.1-flash-image-preview
-        description: Nano Banana 2
-        tags:
-          - en-US: Sale
-            zh-CN: 限时
-        channel: gemini
-        scenes: []
-        inputModalities:
-          - text
-          - image
-        outputModalities:
-          - image
-      - name: gemini-3-pro-image-preview
-        description: Nano Banana Pro
-        tags: []
-        channel: gemini
-        scenes: []
-        inputModalities:
-          - text
-          - image
-        outputModalities:
-          - image
-      - name: claude-opus-4-6
-        description: Claude Opus 4.6
-        tags: []
-        channel: anthropic
-        scenes:
-          - web
-        inputModalities:
-          - text
-          - image
-        outputModalities:
-          - text
-      - name: claude-sonnet-4-6
-        description: Claude Sonnet 4.6
-        tags: []
-        channel: anthropic
-        scenes:
-          - web
-        inputModalities:
-          - text
-          - image
-        outputModalities:
-          - text
-      - name: gpt-5.4
-        description: GPT 5.4
-        tags:
-          - en-US: Sale
-            zh-CN: 限时
-        channel: openai
-        scenes:
-          - comment
-        inputModalities:
-          - text
-          - image
-        outputModalities:
-          - text
-      - name: gpt-5.5
-        description: GPT 5.5
-        tags:
-          - en-US: Sale
-            zh-CN: 限时
         channel: openai
         scenes:
           - web
@@ -147,8 +63,31 @@ ai:
           - image
         outputModalities:
           - text
-      - name: deepseek-v4-pro
-        description: DeepSeek V4 Pro
+      - name: claude-opus-5-5
+        description: Claude Opus 5.5
+        tags: []
+        channel: anthropic
+        scenes:
+          - web
+        inputModalities:
+          - text
+          - image
+        outputModalities:
+          - text
+      - name: claude-sonnet-5-5
+        description: Claude Sonnet 5.5
+        tags: []
+        channel: anthropic
+        scenes:
+          - web
+          - comment
+        inputModalities:
+          - text
+          - image
+        outputModalities:
+          - text
+      - name: deepseek-v4.1-flash
+        description: DeepSeek V4.1 Flash
         tags: []
         channel: deepseek
         scenes:
@@ -162,40 +101,17 @@ ai:
           - text
     image:
       generation:
-        - name: gpt-image-2
-          description: GPT Image 2
+        - name: gpt-image-2.5
+          description: GPT Image 2.5
           tags:
             - en-US: Sale
               zh-CN: 限时
+          runtimeModel: gpt-image-2.5
           retry: 1
           sizes:
             - 1024x1024
             - 1536x1024
             - 1024x1536
-            - 1408x1056
-            - 1056x1408
-            - 1360x1088
-            - 1088x1360
-            - 1536x864
-            - 864x1536
-            - 1920x1920
-            - 2304x1536
-            - 1536x2304
-            - 2176x1632
-            - 1632x2176
-            - 2080x1664
-            - 1664x2080
-            - 2560x1440
-            - 1440x2560
-            - 2880x2880
-            - 3504x2336
-            - 2336x3504
-            - 3264x2448
-            - 2448x3264
-            - 3200x2560
-            - 2560x3200
-            - 3840x2160
-            - 2160x3840
           qualities:
             - auto
             - high
@@ -203,40 +119,17 @@ ai:
             - low
           styles: []
       edit:
-        - name: gpt-image-2
-          description: GPT Image 2
+        - name: gpt-image-2.5
+          description: GPT Image 2.5
           tags:
             - en-US: Sale
               zh-CN: 限时
+          runtimeModel: gpt-image-2.5
           retry: 1
           sizes:
             - 1024x1024
             - 1536x1024
             - 1024x1536
-            - 1408x1056
-            - 1056x1408
-            - 1360x1088
-            - 1088x1360
-            - 1536x864
-            - 864x1536
-            - 1920x1920
-            - 2304x1536
-            - 1536x2304
-            - 2176x1632
-            - 1632x2176
-            - 2080x1664
-            - 1664x2080
-            - 2560x1440
-            - 1440x2560
-            - 2880x2880
-            - 3504x2336
-            - 2336x3504
-            - 3264x2448
-            - 2448x3264
-            - 3200x2560
-            - 2560x3200
-            - 3840x2160
-            - 2160x3840
           maxInputImages: 16
     video:
       generation:
@@ -746,7 +639,7 @@ ai:
             duration: 8
   openai:
     apiKey: ''
-    baseUrl: https://aitoearn.ai/api/ai
+    baseUrl: https://api.apexrouter.top/v1
     timeout: 300000
   volcengine:
     apiKey: ''
@@ -770,18 +663,18 @@ ai:
     apiKey: ''
     timeout: 300000
   anthropic:
-    baseUrl: https://aitoearn.ai/api/ai
+    baseUrl: https://api.apexrouter.top
     apiKey: ''
   draftGeneration:
     planner:
-      defaultModel: gpt-5.5
+      defaultModel: gpt-6.2-sol
     queue:
       lowPriorityMinPriority: 1000
       lowPriorityConcurrency: 2
     imageModels:
-      - model: gpt-image-2
-        displayName: GPT Image 2
-        runtimeModel: gpt-image-2
+      - model: gpt-image-2.5
+        displayName: GPT Image 2.5
+        runtimeModel: gpt-image-2.5
         queuePriority: 1
         tags:
           - en-US: Sale
@@ -802,21 +695,15 @@ ai:
           - resolution: 2K
           - resolution: 4K
 agent:
-  baseUrl: https://api.openai.com/v1/messages
-  apiKey: sk-placeholder
+  baseUrl: https://api.apexrouter.top/v1/messages
+  apiKey: ''
   models:
-    - claude-opus-4-6
-    - claude-haiku-4-5-20251001-thinking
-    - claude-opus-4-5-20251101-thinking
-    - claude-opus-4-5-20251101
-    - claude-sonnet-4-5-20250929-thinking
-    - claude-haiku-4-5-20251001
-    - claude-opus-4-1-20250805
-    - claude-opus-4-1-20250805-thinking
-    - claude-sonnet-4-5-20250929
-    - claude-opus-4-6
-    - claude-opus-4-6-thinking
-  defaultModel: claude-opus-4-6
-  backgroundModel: claude-haiku-4-5-20251001
-  thinkModel: claude-opus-4-6
+    - claude-opus-5-5
+    - claude-sonnet-5-5
+    - claude-opus-5
+    - claude-sonnet-4-6
+    - claude-haiku-4-5
+  defaultModel: claude-opus-5-5
+  backgroundModel: claude-haiku-4-5
+  thinkModel: claude-opus-5-5
   taskTimeoutMs: 3600000

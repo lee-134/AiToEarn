@@ -24,7 +24,7 @@ export class ChatController {
     @Query('channel') channel?: AiLogChannel,
     @Query('scene') scene?: string,
   ): Promise<ChatModelConfigVo[]> {
-    const response = await this.chatService.getChatModelConfig({
+    const response = await this.chatService.getAvailableChatModels({
       userId: token?.id,
       userType: UserType.User,
       channel,

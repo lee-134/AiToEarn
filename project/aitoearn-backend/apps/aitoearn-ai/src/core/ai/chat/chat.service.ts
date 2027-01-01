@@ -15,6 +15,7 @@ import { AiAvailabilityService } from '../../ai-availability'
 import { GeminiService } from '../libs/gemini/gemini.service'
 import { OpenaiService } from '../libs/openai'
 import { ModelsConfigService } from '../models-config'
+import { ModelCatalogService } from '../models-config/model-catalog.service'
 import { RelayMediaResolverService } from '../relay-media'
 import {
   ChatCompletionDto,
@@ -53,6 +54,7 @@ export class ChatService {
     private readonly openaiService: OpenaiService,
     private readonly aiLogRepo: AiLogRepository,
     private readonly modelsConfigService: ModelsConfigService,
+    private readonly modelCatalogService: ModelCatalogService,
     private readonly assetsService: AssetsService,
     private readonly geminiService: GeminiService,
     private readonly aiAvailability: AiAvailabilityService,
@@ -224,6 +226,15 @@ export class ChatService {
     }
 
     return models
+  }
+
+  /**
+   * 获取对外展示的聊天模型：仅保留配置清单中且上游可用的模型
+   * @param data 查询参数，包含可选的 userId 和 userType，可用于后续个性化模型推荐
+   */
+  async getAvailableChatModels(data: ChatModelsQueryDto) {
+    const models = await this.getChatModelConfig(data)
+    return this.modelCatalogService.filterAvailable(models, model => model.name)
   }
 
   private async processChunkContent(

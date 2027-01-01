@@ -47,7 +47,19 @@ const videoModelRuntimeModelSchema = z.object({
   fallback: videoModelRuntimeFallbackSchema.optional(),
 }).strict()
 
+export const aiModelsUpstreamConfigSchema = z.object({
+  enabled: z.boolean().default(true).describe('是否从上游 /v1/models 拉取模型清单用于校验'),
+  ttlSeconds: z.number().int().min(1).default(300).describe('上游模型清单缓存时间（秒）'),
+  timeoutMs: z.number().int().min(500).default(8000).describe('上游模型清单请求超时时间（毫秒）'),
+})
+
 export const aiModelsConfigSchema = z.object({
+  showAll: z.boolean().default(false).describe('是否展示配置清单中的全部模型；关闭时只展示上游可用的配置模型'),
+  upstream: aiModelsUpstreamConfigSchema.default({
+    enabled: true,
+    ttlSeconds: 300,
+    timeoutMs: 8000,
+  }),
   chat: z.array(z.object({
     name: z.string(),
     description: z.string(),

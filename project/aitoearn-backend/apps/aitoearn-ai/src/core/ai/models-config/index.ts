@@ -1,3 +1,4 @@
+export * from './model-catalog.service'
 export * from './models-config.controller'
 export * from './models-config.dto'
 export * from './models-config.module'

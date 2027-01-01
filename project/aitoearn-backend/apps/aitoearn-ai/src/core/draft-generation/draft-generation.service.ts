@@ -24,6 +24,7 @@ import { TaskStatus } from '../../common'
 import { config } from '../../config'
 import { AiAvailabilityService } from '../ai-availability'
 import { ImageService } from '../ai/image/image.service'
+import { ModelCatalogService } from '../ai/models-config/model-catalog.service'
 import { VideoService } from '../ai/video/video.service'
 import { DraftGenerationMemoryService } from './draft-generation-memory.service'
 import { DraftGenerationPlannerService, ImageTextDraftPlanResult, VideoDraftPlanResult } from './draft-generation-planner.service'
@@ -162,6 +163,7 @@ export class DraftGenerationService {
     private readonly mediaRepository: MediaRepository,
     private readonly draftGenerationPlannerService: DraftGenerationPlannerService,
     private readonly draftGenerationMemoryService: DraftGenerationMemoryService,
+    private readonly modelCatalogService: ModelCatalogService,
   ) { }
 
   async getTask(taskId: string, userId: string, userType: UserType) {
@@ -715,10 +717,19 @@ export class DraftGenerationService {
 
   // ==================== 图文草稿生成 ====================
 
-  getDraftGenerationPricing(): ReturnType<typeof DraftGenerationPricingVo.create> {
-    const imageModels = config.ai.draftGeneration.imageModels
+  async getDraftGenerationPricing() {
+    const [imageModels, videoModels] = await Promise.all([
+      this.modelCatalogService.filterAvailable(
+        config.ai.draftGeneration.imageModels,
+        model => model.runtimeModel ?? model.model,
+      ),
+      this.modelCatalogService.filterAvailable(
+        config.ai.models.video.generation,
+        model => model.name,
+      ),
+    ])
 
-    return DraftGenerationPricingVo.create({ imageModels, videoModels: config.ai.models.video.generation })
+    return DraftGenerationPricingVo.create({ imageModels, videoModels })
   }
 
   /**

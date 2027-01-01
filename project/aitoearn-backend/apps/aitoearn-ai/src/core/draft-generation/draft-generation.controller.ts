@@ -88,7 +88,7 @@ export class DraftGenerationController {
     response: DraftGenerationPricingVo,
   })
   @Get('/pricing')
-  getPricing(): DraftGenerationPricingVo {
+  async getPricing(): Promise<DraftGenerationPricingVo> {
     return this.draftGenerationService.getDraftGenerationPricing()
   }
 

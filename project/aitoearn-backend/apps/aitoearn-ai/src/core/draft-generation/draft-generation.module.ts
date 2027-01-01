@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { config } from '../../config'
 import { ImageModule } from '../ai/image'
+import { ModelsConfigModule } from '../ai/models-config'
 import { RelayMediaModule } from '../ai/relay-media'
 import { VideoModule } from '../ai/video'
 import { DraftGenerationMemoryScheduler } from './draft-generation-memory.scheduler'
@@ -14,6 +15,7 @@ import { DraftGenerationService } from './draft-generation.service'
   imports: [
     ImageModule,
     VideoModule,
+    ModelsConfigModule,
     RelayMediaModule.forRoot(config.ai.relay),
   ],
   controllers: [DraftGenerationController],
